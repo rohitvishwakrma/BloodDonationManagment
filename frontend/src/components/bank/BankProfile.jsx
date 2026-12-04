@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getBankDashboard, updateBank } from '../../services/api'
+import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './BankProfile.css'
 
 const BankProfile = () => {
@@ -26,10 +27,13 @@ const BankProfile = () => {
   const handleUpdate = async (e) => {
     e.preventDefault()
     
-    if (passwordData.password && passwordData.password !== passwordData.re_password) {
-      setMessage({ text: 'Passwords do not match!', type: 'error' })
-      setTimeout(() => setMessage({ text: '', type: '' }), 3000)
-      return
+    if (passwordData.password || passwordData.re_password) {
+      const error = validatePassword(passwordData.password, passwordData.re_password)
+      if (error) {
+        setMessage({ text: error, type: 'error' })
+        setTimeout(() => setMessage({ text: '', type: '' }), 5000)
+        return
+      }
     }
     
     setLoading(true)
@@ -44,7 +48,7 @@ const BankProfile = () => {
       setPasswordData({ password: '', re_password: '' })
       setTimeout(() => setMessage({ text: '', type: '' }), 3000)
     } catch (err) {
-      setMessage({ text: 'Update failed. Please try again.', type: 'error' })
+      setMessage({ text: err.response?.data?.message || 'Update failed. Please try again.', type: 'error' })
       setTimeout(() => setMessage({ text: '', type: '' }), 3000)
     } finally {
       setLoading(false)
@@ -140,7 +144,9 @@ const BankProfile = () => {
               value={passwordData.password} 
               onChange={(e) => setPasswordData({ ...passwordData, password: e.target.value })} 
               placeholder="Enter new password (leave blank to keep current)"
+              autoComplete="new-password"
             />
+            <small style={{ color: '#666' }}>{PASSWORD_HINT}</small>
           </div>
 
           <div className="bank-profile-form-group">

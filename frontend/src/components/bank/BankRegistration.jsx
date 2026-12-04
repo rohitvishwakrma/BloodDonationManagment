@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { bankRegister } from '../../services/api'
+import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './BankRegistration.css'
 
 const BankRegistration = () => {
@@ -9,6 +10,7 @@ const BankRegistration = () => {
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     Blood_Bank_Name: '', Hospital_Name: '', Category: '', Person_Name: '', Email: '', Contact_No: '',
+    password: '', re_password: '',
     Licence_No: '', License_Issue: '', License_Expiry: '', Website: '', No_Beds: '',
     state: '', district: '', Address: '', Pincode: '',
     Donor_Type: [], Donation_Type: [], Component_Type: [], Bag_Type: [], TTI_Type: []
@@ -26,9 +28,26 @@ const BankRegistration = () => {
     }
   }
 
+  // Step 1 holds the password; check it before moving on, since the step 1
+  // fields are not on screen (so the browser cannot flag them) at submit time
+  const checkPassword = () => {
+    const error = validatePassword(formData.password, formData.re_password)
+    if (error) {
+      setStep(1)
+      alert(error)
+      return false
+    }
+    return true
+  }
+
+  const goToStep2 = () => {
+    if (checkPassword()) setStep(2)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+    if (!checkPassword()) return
+
     // Prepare data with proper date handling
     const submitData = {
       ...formData,
@@ -48,11 +67,11 @@ const BankRegistration = () => {
     setLoading(true)
     try {
       await bankRegister(submitData)
-      alert('Bank registered successfully! Admin will verify your request.')
+      alert('Bank registered successfully! Admin will verify your request. Once accepted, log in with your email and the password you chose.')
       navigate('/')
     } catch (err) {
       console.error('Registration error:', err)
-      alert('Registration failed. Please try again.')
+      alert(err.response?.data?.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -81,7 +100,7 @@ const BankRegistration = () => {
           <i className="ri-bank-line"></i> Blood Bank Information
         </button>
         <button 
-          onClick={() => setStep(2)} 
+          onClick={goToStep2}
           className={`bank-reg-nav-btn ${step === 2 ? 'active' : 'inactive'}`}
         >
           <i className="ri-droplet-line"></i> Donation Information
@@ -113,6 +132,20 @@ const BankRegistration = () => {
                 </label>
                 <label>Email Id <span className="bank-reg-required">*</span>
                   <input type="email" name="Email" onChange={handleChange} required />
+                </label>
+                <label>Password <span className="bank-reg-required">*</span>
+                  <input
+                    type="password" name="password" value={formData.password}
+                    onChange={handleChange} minLength={8} pattern="[A-Za-z0-9]{8,}"
+                    title={PASSWORD_HINT} autoComplete="new-password" required
+                  />
+                  <small style={{ color: '#666', fontWeight: 'normal' }}>{PASSWORD_HINT}. You will log in with your email and this password.</small>
+                </label>
+                <label>Confirm Password <span className="bank-reg-required">*</span>
+                  <input
+                    type="password" name="re_password" value={formData.re_password}
+                    onChange={handleChange} autoComplete="new-password" required
+                  />
                 </label>
                 <label>Contact No. <span className="bank-reg-required">*</span>
                   <input type="text" name="Contact_No" maxLength="10" onChange={handleChange} required />
@@ -162,7 +195,7 @@ const BankRegistration = () => {
               </div>
             </fieldset>
 
-            <button type="button" onClick={() => setStep(2)} className="bank-reg-next-btn">
+            <button type="button" onClick={goToStep2} className="bank-reg-next-btn">
               Next <i className="ri-arrow-right-line"></i> Continue to Donation Info
             </button>
           </div>

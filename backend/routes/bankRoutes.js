@@ -9,6 +9,7 @@ const { getBloodStockSummary } = require('../models/inventoryModel');
 const { updateBankAdminPassword } = require('../models/bankAdminModel');
 const { getAllDonors } = require('../models/donorModel');
 const db = require('../config/db');
+const { validatePassword } = require('../utils/helpers');
 
 // ============ BANK LOGIN API ============
 router.post('/login', async (req, res) => {
@@ -27,6 +28,15 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ success: false, message: 'Invalid credentials' });
         }
         admin.role = 'bank_admin';
+
+        // A bank sets its password when it registers, but may only log in once an admin accepts it
+        const bank = await getBankById(admin.bank_id);
+        if (!bank || bank.Action !== 'accepted') {
+            const message = bank?.Action === 'rejected'
+                ? 'Your blood bank registration was rejected. Please contact the admin.'
+                : 'Your blood bank registration is waiting for admin approval.';
+            return res.status(403).json({ success: false, message });
+        }
 
         req.login(admin, (err) => {
             if (err) {
@@ -77,12 +87,46 @@ router.get('/dashboard', isBankAdmin, async (req, res) => {
 
 // ============ BANK REGISTRATION API ============
 router.post('/register', async (req, res) => {
+    const { password, re_password, ...bankData } = req.body;
+    const email = (bankData.Email || '').trim();
+
+    if (!email) {
+        return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+    const passwordError = validatePassword(password, re_password);
+    if (passwordError) {
+        return res.status(400).json({ success: false, message: passwordError });
+    }
+
+    let conn;
     try {
-        const bankId = await createBank(req.body);
+        // The email is the bank's login username, so it must be unused
+        const [existing] = await db.query('SELECT id FROM bank_admin WHERE username = ?', [email]);
+        if (existing.length > 0) {
+            return res.status(409).json({ success: false, message: 'A blood bank with this email is already registered' });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Save the bank and its login together, or neither
+        conn = await db.getConnection();
+        await conn.beginTransaction();
+        const bankId = await createBank({ ...bankData, Email: email }, conn);
+        await conn.query(
+            'INSERT INTO bank_admin (username, password, bank_id) VALUES (?, ?, ?)',
+            [email, hashedPassword, bankId]);
+        await conn.commit();
+
         res.json({ success: true, message: 'Bank registered successfully', bankId });
     } catch (err) {
+        if (conn) await conn.rollback().catch(() => {});
         console.error('❌ Registration error:', err);
+        if (err.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ success: false, message: 'A blood bank with this email is already registered' });
+        }
         res.status(500).json({ success: false, message: err.message });
+    } finally {
+        if (conn) conn.release();
     }
 });
 
@@ -130,15 +174,28 @@ router.post('/donation/complete/:donation_id/:bank_id/:donor_id', isBankAdmin, a
 // ============ UPDATE BANK PROFILE API ============
 router.put('/profile/:bank_id', isBankAdmin, async (req, res) => {
     try {
-        const { bank_id } = req.params;
-        
+        // A bank may only change its own profile, whatever id is in the URL
+        const bank_id = req.user.bank_id;
+        if (String(req.params.bank_id) !== String(bank_id)) {
+            return res.status(403).json({ success: false, message: 'You can only update your own bank' });
+        }
+
+        // Check the new password before saving anything
+        const changingPassword = Boolean(req.body.password);
+        if (changingPassword) {
+            const passwordError = validatePassword(req.body.password, req.body.re_password);
+            if (passwordError) {
+                return res.status(400).json({ success: false, message: passwordError });
+            }
+        }
+
         await updateBank(bank_id, req.body);
-        
-        if (req.body.password && req.body.password === req.body.re_password) {
+
+        if (changingPassword) {
             const hashed = await bcrypt.hash(req.body.password, 10);
             await updateBankAdminPassword(bank_id, hashed);
         }
-        
+
         res.json({ success: true, message: 'Profile updated successfully' });
     } catch (err) {
         console.error('❌ Profile update error:', err);

@@ -4,6 +4,7 @@ const { getAllBanks, updateBankStatus } = require('../models/bankModel');
 const { getAllCamps, updateCampStatus } = require('../models/campModel');
 const { initializeInventory } = require('../models/inventoryModel');
 const db = require('../config/db');
+const { ensureBankLogin } = require('../models/bankAdminModel');
 
 // Admin Signup
 const adminSignup = async (req, res) => {
@@ -46,17 +47,25 @@ const acceptBank = async (req, res) => {
         
         const [bankRows] = await db.query('SELECT * FROM bank WHERE bank_id = ?', [bankId]);
         const bank = bankRows[0];
-        
-        const defaultPassword = 'Bank@123';
-        const hashedPassword = await bcrypt.hash(defaultPassword, 10);
-        await db.query('INSERT INTO bank_admin (username, password, bank_id) VALUES (?, ?, ?)', 
-            [bank.Email, hashedPassword, bankId]);
-        
+        if (!bank) {
+            return res.status(404).json({ success: false, message: 'Bank not found' });
+        }
+
+        // The bank chose its password at registration; only older banks get one here
+        const tempPassword = await ensureBankLogin(bank);
+
         const conn = await db.getConnection();
-        await initializeInventory(bankId, conn);
-        conn.release();
-        
-        res.json({ success: true, message: 'Bank accepted successfully', tempPassword: defaultPassword });
+        try {
+            await initializeInventory(bankId, conn);
+        } finally {
+            conn.release();
+        }
+
+        res.json({
+            success: true,
+            message: 'Bank accepted successfully',
+            ...(tempPassword && { username: bank.Email, tempPassword })
+        });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }

@@ -215,6 +215,26 @@
     box-shadow: 0 3px 10px rgba(220, 53, 69, 0.3);
 }
 
+.admin-reset-btn {
+    background: linear-gradient(135deg, #f0a500 0%, #c78500 100%);
+    color: white;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.admin-reset-btn:hover {
+    transform: scale(1.02);
+    box-shadow: 0 3px 10px rgba(240, 165, 0, 0.3);
+}
+
 /* Empty State */
 .admin-empty-state {
     text-align: center;
@@ -285,7 +305,8 @@
     }
     
     .admin-accept-btn,
-    .admin-reject-btn {
+    .admin-reject-btn,
+    .admin-reset-btn {
         padding: 6px 12px;
         font-size: 11px;
     }

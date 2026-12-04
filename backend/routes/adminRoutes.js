@@ -8,6 +8,7 @@ const { getAllBanks, updateBankStatus, deleteBank } = require('../models/bankMod
 const { getAllCamps, updateCampStatus, deleteCamp } = require('../models/campModel');
 const { initializeInventory } = require('../models/inventoryModel');
 const db = require('../config/db');
+const { ensureBankLogin, resetBankPassword } = require('../models/bankAdminModel');
 
 // ============ ADMIN LOGIN API ============
 router.post('/login', (req, res, next) => {
@@ -81,22 +82,50 @@ router.post('/acceptBloodBank/:bank_id', isAdmin, async (req, res) => {
         const [bankRows] = await db.query('SELECT * FROM bank WHERE bank_id = ?', [bankId]);
         const bank = bankRows[0];
         
-        if (bank) {
-            // Create bank admin with default password
-            const defaultPassword = 'Bank@123';
-            const hashedPassword = await bcrypt.hash(defaultPassword, 10);
-            await db.query('INSERT INTO bank_admin (username, password, bank_id) VALUES (?, ?, ?)', 
-                [bank.Email, hashedPassword, bankId]);
-            
-            // Initialize inventory
-            const conn = await db.getConnection();
+        if (!bank) {
+            return res.status(404).json({ success: false, message: 'Bank not found' });
+        }
+
+        // The bank chose its password at registration; only older banks get one here
+        const tempPassword = await ensureBankLogin(bank);
+
+        // Initialize inventory
+        const conn = await db.getConnection();
+        try {
             await initializeInventory(bankId, conn);
+        } finally {
             conn.release();
         }
-        
-        res.json({ success: true, message: 'Bank accepted successfully' });
+
+        res.json({
+            success: true,
+            message: 'Bank accepted successfully',
+            ...(tempPassword && { username: bank.Email, tempPassword })
+        });
     } catch (err) {
         console.error('Accept bank error:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// ============ RESET BANK PASSWORD API ============
+// For a bank that forgot its password: issues a new one-time password, shown
+// to the admin once. The bank should then change it from its profile.
+router.post('/resetBankPassword/:bank_id', isAdmin, async (req, res) => {
+    try {
+        const [bankRows] = await db.query('SELECT * FROM bank WHERE bank_id = ?', [req.params.bank_id]);
+        const bank = bankRows[0];
+        if (!bank) {
+            return res.status(404).json({ success: false, message: 'Bank not found' });
+        }
+        if (bank.Action !== 'accepted') {
+            return res.status(400).json({ success: false, message: 'Only accepted banks can have their password reset' });
+        }
+
+        const { username, tempPassword } = await resetBankPassword(bank);
+        res.json({ success: true, message: 'Password reset successfully', username, tempPassword });
+    } catch (err) {
+        console.error('Reset bank password error:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 });
