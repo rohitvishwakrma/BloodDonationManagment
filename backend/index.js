@@ -36,6 +36,15 @@ app.use(express.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 app.use(flash());
 
+// Session cookie. Default 'lax' works when the frontend is served from the same
+// site as this API. If the frontend is deployed on a different site (e.g. its
+// own Vercel/Netlify domain), set COOKIE_SAMESITE=none so the browser sends the
+// login cookie on its requests here. 'none' requires HTTPS, so it forces secure.
+const cookieSameSite = (process.env.COOKIE_SAMESITE || 'lax').toLowerCase();
+if (!['lax', 'strict', 'none'].includes(cookieSameSite)) {
+    throw new Error('COOKIE_SAMESITE must be lax, strict or none');
+}
+
 // Session
 app.use(session({
     secret: process.env.SESSION_SECRET || 'dev-only-secret',
@@ -45,8 +54,8 @@ app.use(session({
     cookie: {
         maxAge: 24 * 60 * 60 * 1000,
         httpOnly: true,
-        secure: isProd,
-        sameSite: 'lax'
+        secure: isProd || cookieSameSite === 'none',
+        sameSite: cookieSameSite
     }
 }));
 
