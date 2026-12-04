@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { donorSignup } from '../../services/api'
+import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './DonorSignup.css'
 
 const DonorSignup = () => {
@@ -37,8 +38,9 @@ const DonorSignup = () => {
       return
     }
     
-    if (formData.password !== formData.re_password) {
-      setError('Passwords do not match')
+    const passwordError = validatePassword(formData.password, formData.re_password)
+    if (passwordError) {
+      setError(passwordError)
       return
     }
     
@@ -137,7 +139,8 @@ const DonorSignup = () => {
             <div className="donor-signup-field full-width donor-signup-password">
               <div className="donor-signup-field">
                 <label><i className="ri-lock-line"></i> Password <span className="required-star">*</span></label>
-                <input type="password" name="password" placeholder="Create a password (min 6 characters)" onChange={(e) => setFormData({ ...formData, password: e.target.value })} required />
+                <input type="password" name="password" placeholder="Create a password" autoComplete="new-password" onChange={(e) => setFormData({ ...formData, password: e.target.value })} required />
+                <small style={{ color: '#666' }}>{PASSWORD_HINT}</small>
               </div>
 
               <div className="donor-signup-field">

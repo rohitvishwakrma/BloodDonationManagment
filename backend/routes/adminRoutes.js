@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isAdmin } = require('../middleware/auth');
+const { loginLimiter } = require('../middleware/loginLimiter');
 const { getDashboardStats, addAdmin } = require('../models/adminModel');
 const { getAllBanks, updateBankStatus, deleteBank } = require('../models/bankModel');
 const { getAllCamps, updateCampStatus, deleteCamp } = require('../models/campModel');
@@ -11,7 +12,7 @@ const db = require('../config/db');
 const { ensureBankLogin, resetBankPassword } = require('../models/bankAdminModel');
 
 // ============ ADMIN LOGIN API ============
-router.post('/login', (req, res, next) => {
+router.post('/login', loginLimiter(), (req, res, next) => {
     
     passport.authenticate('admin-local', (err, user, info) => {
         if (err) {
@@ -191,16 +192,6 @@ router.post('/logout', (req, res) => {
         if (err) return res.status(500).json({ success: false, message: err.message });
         res.json({ success: true, message: 'Logged out successfully' });
     });
-});
-
-// ============ CHECK DB API (Debug) ============
-router.get('/check-db', async (req, res) => {
-    try {
-        const [admins] = await db.query('SELECT id, username, email FROM admin');
-        res.json({ success: true, admins });
-    } catch (err) {
-        res.json({ success: false, error: err.message });
-    }
 });
 
 module.exports = router;

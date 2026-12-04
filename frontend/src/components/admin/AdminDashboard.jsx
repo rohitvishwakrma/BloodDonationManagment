@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { getAdminDashboard, acceptBank, rejectBank, acceptCamp, rejectCamp, resetBankPassword } from '../../services/api'
 import { showBankCredentials } from '../../utils/bankCredentials'
@@ -6,7 +7,14 @@ import AddAdmin from './AddAdmin'
 import './AdminDashboard.css'
 
 const AdminDashboard = () => {
-  const { user } = useAuth()
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
+  // End the session on the server, not just leave the page
+  const handleLogout = async () => {
+    await logout()
+    navigate('/admin/login')
+  }
   const [activeTab, setActiveTab] = useState('banks')
   const [banks, setBanks] = useState([])
   const [camps, setCamps] = useState([])
@@ -117,7 +125,7 @@ const fetchDashboard = async () => {
           <h2>
             <i className="ri-admin-line"></i> Admin Dashboard
           </h2>
-          <button onClick={() => window.location.href = '/'} className="admin-logout-btn">
+          <button onClick={handleLogout} className="admin-logout-btn">
             <i className="ri-logout-box-r-line"></i> Log Out
           </button>
         </div>

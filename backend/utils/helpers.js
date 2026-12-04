@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-// Bank password rule: at least 8 characters, letters and numbers only,
+// Password rule for banks, donors and admins: at least 8 characters, letters and numbers only,
 // with at least one letter and one number.
 // Keep in step with frontend/src/utils/passwordRule.js
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]{8,}$/;

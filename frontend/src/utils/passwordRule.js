@@ -1,4 +1,4 @@
-// Bank password rule: at least 8 characters, letters and numbers only,
+// Password rule for banks, donors and admins: at least 8 characters, letters and numbers only,
 // with at least one letter and one number.
 // The server checks the same rule: keep in step with backend/utils/helpers.js
 export const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]{8,}$/
