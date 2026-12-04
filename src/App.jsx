@@ -26,7 +26,6 @@ import BankChangePassword from './components/bank/BankChangePassword'
 
 // Admin Components
 import AdminLogin from './components/admin/AdminLogin'
-import AdminSignup from './components/admin/AdminSignup'
 import AdminDashboard from './components/admin/AdminDashboard'
 
 // Camp Components
@@ -75,7 +74,6 @@ function App() {
 
           {/* Admin Routes */}
           <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin/signup" element={<AdminSignup />} />
           <Route path="/admin/dashboard" element={
             <PrivateRoute role="admin">
               <AdminDashboard />
