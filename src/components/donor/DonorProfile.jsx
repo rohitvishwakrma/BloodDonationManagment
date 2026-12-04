@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { updateDonor, getDonorDashboard } from '../../services/api'
+import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './DonorProfile.css'
 
 const DonorProfile = () => {
@@ -8,7 +9,7 @@ const DonorProfile = () => {
   const [profile, setProfile] = useState({
     name: '', email: '', phone: '', address: '', bloodgroup: '', total_donation: 0
   })
-  const [passwordData, setPasswordData] = useState({ password: '', re_password: '' })
+  const [passwordData, setPasswordData] = useState({ current_password: '', password: '', re_password: '' })
   const [message, setMessage] = useState({ text: '', type: '' })
   const [loading, setLoading] = useState(false)
 
@@ -28,10 +29,15 @@ const DonorProfile = () => {
   const handleUpdate = async (e) => {
     e.preventDefault()
     
-    if (passwordData.password && passwordData.password !== passwordData.re_password) {
-      setMessage({ text: 'Passwords do not match!', type: 'error' })
-      setTimeout(() => setMessage({ text: '', type: '' }), 3000)
-      return
+    if (passwordData.password || passwordData.re_password) {
+      const error = !passwordData.current_password
+        ? 'Enter your current password to change it'
+        : validatePassword(passwordData.password, passwordData.re_password)
+      if (error) {
+        setMessage({ text: error, type: 'error' })
+        setTimeout(() => setMessage({ text: '', type: '' }), 5000)
+        return
+      }
     }
     
     setLoading(true)
@@ -39,13 +45,15 @@ const DonorProfile = () => {
       const updateData = { ...profile }
       if (passwordData.password) {
         updateData.password = passwordData.password
+        updateData.re_password = passwordData.re_password
+        updateData.current_password = passwordData.current_password
       }
       await updateDonor(user.id, updateData)
       setMessage({ text: 'Profile updated successfully!', type: 'success' })
-      setPasswordData({ password: '', re_password: '' })
+      setPasswordData({ current_password: '', password: '', re_password: '' })
       setTimeout(() => setMessage({ text: '', type: '' }), 3000)
     } catch (err) {
-      setMessage({ text: 'Update failed. Please try again.', type: 'error' })
+      setMessage({ text: err.response?.data?.message || 'Update failed. Please try again.', type: 'error' })
       setTimeout(() => setMessage({ text: '', type: '' }), 3000)
     } finally {
       setLoading(false)
@@ -130,13 +138,26 @@ const DonorProfile = () => {
 
         <div className="donor-profile-password-section">
           <div className="donor-profile-form-group">
+            <label><i className="ri-key-line"></i> Current Password</label>
+            <input 
+              type="password" 
+              value={passwordData.current_password} 
+              onChange={(e) => setPasswordData({ ...passwordData, current_password: e.target.value })} 
+              placeholder="Needed only to change your password"
+              autoComplete="current-password"
+            />
+          </div>
+
+          <div className="donor-profile-form-group">
             <label><i className="ri-lock-line"></i> New Password</label>
             <input 
               type="password" 
               value={passwordData.password} 
               onChange={(e) => setPasswordData({ ...passwordData, password: e.target.value })} 
               placeholder="Enter new password (leave blank to keep current)"
+              autoComplete="new-password"
             />
+            <small style={{ color: '#666' }}>{PASSWORD_HINT}</small>
           </div>
 
           <div className="donor-profile-form-group">

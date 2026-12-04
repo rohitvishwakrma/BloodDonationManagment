@@ -7,7 +7,7 @@ const BankProfile = () => {
   const [profile, setProfile] = useState({
     Blood_Bank_Name: '', Email: '', Hospital_Name: '', Contact_No: '', Address: '', bank_id: ''
   })
-  const [passwordData, setPasswordData] = useState({ password: '', re_password: '' })
+  const [passwordData, setPasswordData] = useState({ current_password: '', password: '', re_password: '' })
   const [message, setMessage] = useState({ text: '', type: '' })
   const [loading, setLoading] = useState(false)
 
@@ -28,7 +28,9 @@ const BankProfile = () => {
     e.preventDefault()
     
     if (passwordData.password || passwordData.re_password) {
-      const error = validatePassword(passwordData.password, passwordData.re_password)
+      const error = !passwordData.current_password
+        ? 'Enter your current password to change it'
+        : validatePassword(passwordData.password, passwordData.re_password)
       if (error) {
         setMessage({ text: error, type: 'error' })
         setTimeout(() => setMessage({ text: '', type: '' }), 5000)
@@ -42,10 +44,11 @@ const BankProfile = () => {
       if (passwordData.password) {
         updateData.password = passwordData.password
         updateData.re_password = passwordData.re_password
+        updateData.current_password = passwordData.current_password
       }
       await updateBank(profile.bank_id, updateData)
       setMessage({ text: 'Profile updated successfully!', type: 'success' })
-      setPasswordData({ password: '', re_password: '' })
+      setPasswordData({ current_password: '', password: '', re_password: '' })
       setTimeout(() => setMessage({ text: '', type: '' }), 3000)
     } catch (err) {
       setMessage({ text: err.response?.data?.message || 'Update failed. Please try again.', type: 'error' })
@@ -137,6 +140,17 @@ const BankProfile = () => {
         </div>
 
         <div className="bank-profile-password-section">
+          <div className="bank-profile-form-group">
+            <label><i className="fa-solid fa-key"></i> Current Password</label>
+            <input 
+              type="password" 
+              value={passwordData.current_password} 
+              onChange={(e) => setPasswordData({ ...passwordData, current_password: e.target.value })} 
+              placeholder="Needed only to change your password"
+              autoComplete="current-password"
+            />
+          </div>
+
           <div className="bank-profile-form-group">
             <label><i className="fa-solid fa-lock"></i> New Password</label>
             <input 
