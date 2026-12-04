@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const session = require('express-session');
+const MySQLStore = require('express-mysql-session')(session);
 const passport = require('passport');
 const flash = require('connect-flash');
 const path = require('path');
@@ -19,8 +20,17 @@ const campRoutes = require('./routes/campRoutes');
 const availabilityRoutes = require('./routes/availabilityRoutes');
 const authRoutes = require('./routes/authRoutes');
 
+const isProd = process.env.NODE_ENV === 'production';
+if (isProd && !process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET must be set in production');
+}
+// Railway (and most hosts) terminate HTTPS at a proxy
+app.set('trust proxy', 1);
+
 // Middleware
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+    .split(',').map(s => s.trim());
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(bodyParser.json());
@@ -28,10 +38,16 @@ app.use(flash());
 
 // Session
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'secret',
+    secret: process.env.SESSION_SECRET || 'dev-only-secret',
+    store: new MySQLStore({}, db.pool),
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 24 * 60 * 60 * 1000 }
+    cookie: {
+        maxAge: 24 * 60 * 60 * 1000,
+        httpOnly: true,
+        secure: isProd,
+        sameSite: 'lax'
+    }
 }));
 
 // Passport
@@ -55,8 +71,8 @@ app.use('/bank', bankRoutes);
 app.use('/camp', campRoutes);
 app.use('/availability', availabilityRoutes);
 
-// Simple route for testing
-app.get('/', (req, res) => {
+// Health check
+app.get('/api/health', (req, res) => {
     res.json({ message: 'Blood Bank API is running', status: 'success' });
 });
 
@@ -77,8 +93,17 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
+// Serve the built React app (frontend/dist) from the same origin
+const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
+app.use(express.static(frontendDist));
+app.get('/', (req, res, next) => {
+    res.sendFile(path.join(frontendDist, 'index.html'), (err) => {
+        if (err) res.json({ message: 'Blood Bank API is running', status: 'success' });
+    });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`✅ Server running on http://localhost:${PORT}`);
-    console.log(`📡 API is ready for React frontend`);
+    console.log(` Server running on http://localhost:${PORT}`);
+    console.log(` API is ready for React frontend`);
 });

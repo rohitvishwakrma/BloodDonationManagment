@@ -14,8 +14,6 @@ const db = require('../config/db');
 router.post('/login', async (req, res) => {
     try {
         const { username, password } = req.body;
-        console.log('🏦 Bank login attempt:', { username, password });
-        
         const [rows] = await db.query('SELECT * FROM bank_admin WHERE username = ?', [username]);
         
         if (rows.length === 0) {
@@ -25,12 +23,11 @@ router.post('/login', async (req, res) => {
         
         const admin = rows[0];
         const isMatch = await bcrypt.compare(password, admin.password);
-        console.log('🔐 Password match:', isMatch);
-        
         if (!isMatch) {
             return res.status(401).json({ success: false, message: 'Invalid credentials' });
         }
-        
+        admin.role = 'bank_admin';
+
         req.login(admin, (err) => {
             if (err) {
                 console.error('❌ Login error:', err);

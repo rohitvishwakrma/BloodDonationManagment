@@ -46,7 +46,6 @@ router.post('/signup', async (req, res) => {
 
 // ============ DONOR LOGIN API ============
 router.post('/login', (req, res, next) => {
-    console.log('📨 Donor login request:', req.body);
     
     passport.authenticate('donor-local', (err, user, info) => {
         if (err) {
