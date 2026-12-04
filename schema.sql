@@ -57,6 +57,8 @@ CREATE TABLE IF NOT EXISTS bank_admin (
     password VARCHAR(255) NOT NULL,
     bank_id INT,
     role VARCHAR(20) DEFAULT 'bank_admin',
+    -- 1 after an admin resets the password: the bank must choose a new one before using the app
+    must_change_password TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (bank_id) REFERENCES bank(bank_id) ON DELETE CASCADE
 );

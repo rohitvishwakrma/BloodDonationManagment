@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
-const { isBankAdmin } = require('../middleware/auth');
+const { isBankAdmin, isBankAdminAllowingPasswordChange } = require('../middleware/auth');
 const { getBankById, createBank, updateBank, updateBankStatus } = require('../models/bankModel');
 const { getPendingDonations, approveDonation, completeDonation, getDonationsByBank } = require('../models/donationModel');
 const { getBloodStockSummary } = require('../models/inventoryModel');
@@ -224,6 +224,44 @@ router.get('/donations', isBankAdmin, async (req, res) => {
 });
 
 // ============ BANK LOGOUT API ============
+// ============ CHANGE PASSWORD API ============
+// Used right after an admin reset (the bank cannot use anything else until it
+// has done this), and by any bank that wants to change its password.
+router.post('/change-password', isBankAdminAllowingPasswordChange, async (req, res) => {
+    try {
+        const { current_password, password, re_password } = req.body;
+
+        const passwordError = validatePassword(password, re_password);
+        if (passwordError) {
+            return res.status(400).json({ success: false, message: passwordError });
+        }
+
+        const [rows] = await db.query('SELECT * FROM bank_admin WHERE id = ?', [req.user.id]);
+        const admin = rows[0];
+        if (!admin || !(await bcrypt.compare(current_password || '', admin.password))) {
+            return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+        }
+        if (await bcrypt.compare(password, admin.password)) {
+            return res.status(400).json({ success: false, message: 'New password must be different from the current one' });
+        }
+
+        const hashed = await bcrypt.hash(password, 10);
+        await db.query(
+            'UPDATE bank_admin SET password = ?, must_change_password = 0 WHERE id = ?',
+            [hashed, admin.id]);
+
+        const { password: _, ...userData } = admin;
+        res.json({
+            success: true,
+            message: 'Password changed successfully',
+            user: { ...userData, must_change_password: 0, role: 'bank_admin' }
+        });
+    } catch (err) {
+        console.error('❌ Change password error:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 router.post('/logout', (req, res) => {
     req.logout((err) => {
         if (err) return res.status(500).json({ success: false, message: err.message });
