@@ -2,7 +2,8 @@ import React from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
-const PrivateRoute = ({ children, role }) => {
+// passwordChangePage: true only on the change-password page itself
+const PrivateRoute = ({ children, role, passwordChangePage = false }) => {
   const { user, loading } = useAuth()
 
   if (loading) {
@@ -15,6 +16,11 @@ const PrivateRoute = ({ children, role }) => {
 
   if (role && user.role !== role) {
     return <Navigate to="/" />
+  }
+
+  // After an admin reset, a bank must pick a new password before anything else
+  if (user.role === 'bank_admin' && user.must_change_password && !passwordChangePage) {
+    return <Navigate to="/bank/change-password" replace />
   }
 
   return children

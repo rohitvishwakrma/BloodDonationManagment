@@ -22,6 +22,7 @@ import DonorDashboard from './components/donor/DonorDashboard'
 import BankLogin from './components/bank/BankLogin'
 import BankRegistration from './components/bank/BankRegistration'
 import BankDashboard from './components/bank/BankDashboard'
+import BankChangePassword from './components/bank/BankChangePassword'
 
 // Admin Components
 import AdminLogin from './components/admin/AdminLogin'
@@ -64,6 +65,11 @@ function App() {
           <Route path="/bank/dashboard" element={
             <PrivateRoute role="bank_admin">
               <BankDashboard />
+            </PrivateRoute>
+          } />
+          <Route path="/bank/change-password" element={
+            <PrivateRoute role="bank_admin" passwordChangePage>
+              <BankChangePassword />
             </PrivateRoute>
           } />
 

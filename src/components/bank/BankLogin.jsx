@@ -21,7 +21,8 @@ const BankLogin = () => {
       
       if (response.data.success) {
         login(response.data.user)
-        navigate('/bank/dashboard')
+        // After an admin reset the bank must choose its own password first
+        navigate(response.data.user.must_change_password ? '/bank/change-password' : '/bank/dashboard')
       } else {
         setError(response.data.message || 'Invalid credentials')
       }

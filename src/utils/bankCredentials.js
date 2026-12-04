@@ -7,7 +7,7 @@ export const showBankCredentials = (data, heading = 'Bank accepted.') => {
   window.prompt(
     `${heading}\n\nLogin username: ${data.username}\n\n` +
     'Copy this password now and send it to the bank. It will not be shown again. ' +
-    'Ask the bank to change it from its Profile page after logging in:',
+    'The bank will be asked to choose its own password when it logs in:',
     data.tempPassword
   )
 }
