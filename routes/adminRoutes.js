@@ -3,7 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isAdmin } = require('../middleware/auth');
-const { getDashboardStats } = require('../models/adminModel');
+const { getDashboardStats, addAdmin } = require('../models/adminModel');
 const { getAllBanks, updateBankStatus, deleteBank } = require('../models/bankModel');
 const { getAllCamps, updateCampStatus, deleteCamp } = require('../models/campModel');
 const { initializeInventory } = require('../models/inventoryModel');
@@ -37,23 +37,22 @@ router.post('/login', (req, res, next) => {
     })(req, res, next);
 });
 
-// ============ ADMIN SIGNUP API ============
-router.post('/signup', async (req, res) => {
+// ============ ADD ADMIN API ============
+// Only a logged-in admin can create another admin. (This used to be open to
+// anyone.) The first admin of a new database is made with `npm run admin:create`.
+router.post('/signup', (req, res, next) => {
+    if (req.isAuthenticated() && req.user?.role === 'admin') return next();
+    res.status(403).json({ success: false, message: 'Only a logged-in admin can add admins' });
+}, async (req, res) => {
     try {
-        const { username, email, password } = req.body;
-        
-        // Check if admin exists
-        const [existing] = await db.query('SELECT * FROM admin WHERE email = ? OR username = ?', [email, username]);
-        if (existing.length > 0) {
-            return res.status(400).json({ success: false, message: 'Admin already exists' });
+        const result = await addAdmin(req.body);
+        if (result.error) {
+            return res.status(result.status).json({ success: false, message: result.error });
         }
-        
-        const hashedPassword = await bcrypt.hash(password, 10);
-        await db.query('INSERT INTO admin (username, email, password) VALUES (?, ?, ?)', 
-            [username, email, hashedPassword]);
-        
+        console.log(`Admin "${result.username}" added by "${req.user.username}"`);
         res.json({ success: true, message: 'Admin created successfully' });
     } catch (err) {
+        console.error('Add admin error:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 });
