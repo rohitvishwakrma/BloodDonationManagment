@@ -25,7 +25,7 @@ const getBankById = async (bankId) => {
 };
 
 // ============ CREATE BANK REGISTRATION ============
-const createBank = async (data) => {
+const createBank = async (data, conn = db) => {
     const { 
         Blood_Bank_Name, Hospital_Name, Category, Person_Name, Email, 
         Contact_No, Licence_No, License_Issue, License_Expiry, Website, 
@@ -38,7 +38,7 @@ const createBank = async (data) => {
     const licenseExpiry = License_Expiry && License_Expiry !== '' ? License_Expiry : null;
     const noBeds = No_Beds && No_Beds !== '' ? parseInt(No_Beds) : null;
     
-    const [result] = await db.query(
+    const [result] = await conn.query(
         `INSERT INTO bank (
             Blood_Bank_Name, Hospital_Name, Category, Person_Name, Email, 
             Conatct_No, Licence_No, License_Issue, License_Expiry, Website, 

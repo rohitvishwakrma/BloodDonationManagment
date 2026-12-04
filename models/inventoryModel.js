@@ -35,7 +35,7 @@ const getBloodStockSummary = async (bankId) => {
 const initializeInventory = async (bankId, connection) => {
     const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
     for (const group of bloodGroups) {
-        await connection.query('INSERT INTO inventory (bank_id, bloodgroup, quantity) VALUES (?, ?, 0)', [bankId, group]);
+        await connection.query('INSERT IGNORE INTO inventory (bank_id, bloodgroup, quantity) VALUES (?, ?, 0)', [bankId, group]);
     }
 };
 
