@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isBankAdmin, isBankAdminAllowingPasswordChange } = require('../middleware/auth');
+const { loginLimiter } = require('../middleware/loginLimiter');
 const { getBankById, createBank, updateBank, updateBankStatus } = require('../models/bankModel');
 const { getPendingDonations, approveDonation, completeDonation, getDonationsByBank } = require('../models/donationModel');
 const { getBloodStockSummary } = require('../models/inventoryModel');
@@ -12,7 +13,7 @@ const db = require('../config/db');
 const { validatePassword } = require('../utils/helpers');
 
 // ============ BANK LOGIN API ============
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter(), async (req, res) => {
     try {
         const { username, password } = req.body;
         const [rows] = await db.query('SELECT * FROM bank_admin WHERE username = ?', [username]);
@@ -135,9 +136,18 @@ router.post('/donation/approve/:donation_id', isBankAdmin, async (req, res) => {
     try {
         const { donation_id } = req.params;
         const { donation_date, donation_time } = req.body;
-        
+
+        // Only this bank's own donation requests
+        const [rows] = await db.query('SELECT status FROM donation WHERE id = ? AND bank_id = ?', [donation_id, req.user.bank_id]);
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Donation request not found' });
+        }
+        if (rows[0].status === 'completed') {
+            return res.status(400).json({ success: false, message: 'This donation is already completed' });
+        }
+
         console.log('✅ Approving donation:', donation_id);
-        
+
         await approveDonation(donation_id, donation_date, donation_time);
         res.json({ success: true, message: 'Donation approved successfully' });
     } catch (err) {
@@ -147,10 +157,22 @@ router.post('/donation/approve/:donation_id', isBankAdmin, async (req, res) => {
 });
 
 // ============ COMPLETE DONATION API ============
+// The bank and donor ids in the URL are kept for older pages but not trusted:
+// both come from the logged-in bank and the donation itself.
 router.post('/donation/complete/:donation_id/:bank_id/:donor_id', isBankAdmin, async (req, res) => {
     try {
-        const { donation_id, bank_id, donor_id } = req.params;
-        
+        const { donation_id } = req.params;
+        const bank_id = req.user.bank_id;
+
+        const [rows] = await db.query('SELECT donor_id, status FROM donation WHERE id = ? AND bank_id = ?', [donation_id, bank_id]);
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Donation request not found' });
+        }
+        if (rows[0].status === 'completed') {
+            return res.status(400).json({ success: false, message: 'This donation is already completed' });
+        }
+        const donor_id = rows[0].donor_id;
+
         console.log('✅ Completing donation:', { donation_id, bank_id, donor_id });
         
         const [donor] = await db.query('SELECT bloodgroup FROM donor WHERE id = ?', [donor_id]);
@@ -172,7 +194,7 @@ router.post('/donation/complete/:donation_id/:bank_id/:donor_id', isBankAdmin, a
 });
 
 // ============ UPDATE BANK PROFILE API ============
-router.put('/profile/:bank_id', isBankAdmin, async (req, res) => {
+router.put('/profile/:bank_id', isBankAdmin, loginLimiter((req) => req.user.username), async (req, res) => {
     try {
         // A bank may only change its own profile, whatever id is in the URL
         const bank_id = req.user.bank_id;
@@ -186,6 +208,11 @@ router.put('/profile/:bank_id', isBankAdmin, async (req, res) => {
             const passwordError = validatePassword(req.body.password, req.body.re_password);
             if (passwordError) {
                 return res.status(400).json({ success: false, message: passwordError });
+            }
+            // Changing the password needs the current one
+            const [rows] = await db.query('SELECT password FROM bank_admin WHERE id = ?', [req.user.id]);
+            if (!rows[0] || !(await bcrypt.compare(req.body.current_password || '', rows[0].password))) {
+                return res.status(400).json({ success: false, message: 'Current password is incorrect' });
             }
         }
 
@@ -227,7 +254,7 @@ router.get('/donations', isBankAdmin, async (req, res) => {
 // ============ CHANGE PASSWORD API ============
 // Used right after an admin reset (the bank cannot use anything else until it
 // has done this), and by any bank that wants to change its password.
-router.post('/change-password', isBankAdminAllowingPasswordChange, async (req, res) => {
+router.post('/change-password', isBankAdminAllowingPasswordChange, loginLimiter((req) => req.user.username), async (req, res) => {
     try {
         const { current_password, password, re_password } = req.body;
 

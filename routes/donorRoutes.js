@@ -3,6 +3,8 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isDonor } = require('../middleware/auth');
+const { loginLimiter } = require('../middleware/loginLimiter');
+const { validatePassword } = require('../utils/helpers');
 const { 
     getDonorById, 
     updateDonor, 
@@ -23,6 +25,11 @@ router.post('/signup', async (req, res) => {
             password, aadhar, father_name, pin 
         } = req.body;
         
+        const passwordError = validatePassword(password, req.body.re_password);
+        if (passwordError) {
+            return res.status(400).json({ success: false, message: passwordError });
+        }
+
         const existing = await getDonorByEmail(email);
         if (existing) {
             return res.status(400).json({ success: false, message: 'Email already exists' });
@@ -45,7 +52,7 @@ router.post('/signup', async (req, res) => {
 });
 
 // ============ DONOR LOGIN API ============
-router.post('/login', (req, res, next) => {
+router.post('/login', loginLimiter(), (req, res, next) => {
     
     passport.authenticate('donor-local', (err, user, info) => {
         if (err) {
@@ -93,15 +100,27 @@ router.get('/dashboard', isDonor, async (req, res) => {
 });
 
 // ============ UPDATE DONOR PROFILE API ============
-router.put('/profile/:id', isDonor, async (req, res) => {
+router.put('/profile/:id', isDonor, loginLimiter((req) => req.user.email), async (req, res) => {
     try {
-        const { id } = req.params;
-        const { name, phone, address, password, re_password } = req.body;
-        
-        if (password && password !== re_password) {
-            return res.status(400).json({ success: false, message: 'Passwords do not match' });
+        // A donor may only change their own profile, whatever id is in the URL
+        const id = req.user.id;
+        if (String(req.params.id) !== String(id)) {
+            return res.status(403).json({ success: false, message: 'You can only update your own profile' });
         }
-        
+        const { name, phone, address, password, re_password, current_password } = req.body;
+
+        if (password) {
+            const passwordError = validatePassword(password, re_password);
+            if (passwordError) {
+                return res.status(400).json({ success: false, message: passwordError });
+            }
+            // Changing the password needs the current one
+            const [rows] = await db.query('SELECT password FROM donor WHERE id = ?', [id]);
+            if (!rows[0] || !(await bcrypt.compare(current_password || '', rows[0].password))) {
+                return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+            }
+        }
+
         if (password) {
             const hashedPassword = await bcrypt.hash(password, 10);
             await updateDonor(id, { name, phone, address, password: hashedPassword });
@@ -133,7 +152,9 @@ router.post('/banks/search', isDonor, async (req, res) => {
 // ============ CREATE DONATION REQUEST API ============
 router.post('/donation-request', isDonor, async (req, res) => {
     try {
-        const { bank_id, donor_id } = req.body;
+        // Always the logged-in donor, never a donor_id sent by the browser
+        const donor_id = req.user.id;
+        const { bank_id } = req.body;
         console.log('Donation request received:', { bank_id, donor_id });
         
         const [existing] = await db.query(
@@ -154,9 +175,11 @@ router.post('/donation-request', isDonor, async (req, res) => {
 });
 
 // ============ DROP DONATION REQUEST API ============
+// The id in the URL is kept for older pages but ignored: a donor can only
+// cancel their own pending requests.
 router.delete('/donation-request/:donor_id', isDonor, async (req, res) => {
     try {
-        await db.query('DELETE FROM donation WHERE donor_id = ? AND status = "pending"', [req.params.donor_id]);
+        await db.query('DELETE FROM donation WHERE donor_id = ? AND status = "pending"', [req.user.id]);
         res.json({ success: true, message: 'Donation request cancelled' });
     } catch (err) {
         console.error('Drop request error:', err);
