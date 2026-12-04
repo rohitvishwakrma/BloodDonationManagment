@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getAdminDashboard, acceptBank, rejectBank } from '../../services/api'
+import { showBankCredentials } from '../../utils/bankCredentials'
 
 const ManageBanks = () => {
   const [banks, setBanks] = useState([])
@@ -22,7 +23,12 @@ const ManageBanks = () => {
 
   const handleAccept = async (bankId) => {
     if (window.confirm('Accept this bank?')) {
-      await acceptBank(bankId)
+      try {
+        const res = await acceptBank(bankId)
+        showBankCredentials(res.data)
+      } catch (err) {
+        window.alert(err.response?.data?.message || 'Could not accept bank')
+      }
       fetchBanks()
     }
   }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { getAdminDashboard, acceptBank, rejectBank, acceptCamp, rejectCamp } from '../../services/api'
+import { getAdminDashboard, acceptBank, rejectBank, acceptCamp, rejectCamp, resetBankPassword } from '../../services/api'
+import { showBankCredentials } from '../../utils/bankCredentials'
 import './AdminDashboard.css'
 
 const AdminDashboard = () => {
@@ -47,7 +48,12 @@ const fetchDashboard = async () => {
 }
   const handleAcceptBank = async (bankId) => {
     if (window.confirm('Are you sure you want to accept this blood bank?')) {
-      await acceptBank(bankId)
+      try {
+        const res = await acceptBank(bankId)
+        showBankCredentials(res.data)
+      } catch (err) {
+        window.alert(err.response?.data?.message || 'Could not accept bank')
+      }
       fetchDashboard()
     }
   }
@@ -56,6 +62,17 @@ const fetchDashboard = async () => {
     if (window.confirm('Are you sure you want to reject this blood bank?')) {
       await rejectBank(bankId)
       fetchDashboard()
+    }
+  }
+
+  const handleResetPassword = async (bank) => {
+    if (window.confirm(`Reset the password for ${bank.Blood_Bank_Name}? Their current password will stop working immediately.`)) {
+      try {
+        const res = await resetBankPassword(bank.bank_id)
+        showBankCredentials(res.data, `Password reset for ${bank.Blood_Bank_Name}.`)
+      } catch (err) {
+        window.alert(err.response?.data?.message || 'Could not reset password')
+      }
     }
   }
 
@@ -76,6 +93,7 @@ const fetchDashboard = async () => {
   const pendingBanks = banks.filter(b => 
     b.Action === 'N/A' || b.Action === 'pending' || b.action === 'pending'
   )
+  const acceptedBanks = banks.filter(b => b.Action === 'accepted')
   const pendingCamps = camps.filter(c => 
     c.Action === 'N/A' || c.Action === 'pending' || c.action === 'pending'
   )
@@ -129,6 +147,12 @@ const fetchDashboard = async () => {
           >
             <i className="ri-bank-line"></i> Blood Bank Applications ({pendingBanks.length})
           </button>
+          <button
+            onClick={() => setActiveTab('acceptedBanks')}
+            className={`admin-nav-item ${activeTab === 'acceptedBanks' ? 'active' : ''}`}
+          >
+            <i className="ri-shield-check-line"></i> Accepted Banks ({acceptedBanks.length})
+          </button>
           <button 
             onClick={() => setActiveTab('camps')} 
             className={`admin-nav-item ${activeTab === 'camps' ? 'active' : ''}`}
@@ -174,6 +198,50 @@ const fetchDashboard = async () => {
                             </button>
                             <button onClick={() => handleRejectBank(bank.bank_id)} className="admin-reject-btn">
                               <i className="ri-close-line"></i> Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </>
+          )}
+
+          {activeTab === 'acceptedBanks' && (
+            <>
+              {acceptedBanks.length === 0 ? (
+                <div className="admin-empty-state">
+                  <i className="ri-bank-line"></i>
+                  <p>No accepted blood banks yet</p>
+                </div>
+              ) : (
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Bank ID</th>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th>Email (login)</th>
+                      <th>State</th>
+                      <th>District</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {acceptedBanks.map((bank) => (
+                      <tr key={bank.bank_id}>
+                        <td>{bank.bank_id}</td>
+                        <td>{bank.Blood_Bank_Name}</td>
+                        <td>{bank.Category}</td>
+                        <td>{bank.Email}</td>
+                        <td>{bank.state}</td>
+                        <td>{bank.district}</td>
+                        <td>
+                          <div className="admin-button-container">
+                            <button onClick={() => handleResetPassword(bank)} className="admin-reset-btn">
+                              <i className="ri-key-2-line"></i> Reset Password
                             </button>
                           </div>
                         </td>

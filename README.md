@@ -160,6 +160,7 @@ A complete Blood Bank Management System with React frontend and Node.js backend.
 ### 🏦 Blood Bank Panel
 - Bank Registration
 - Bank Login
+- Each bank chooses its own password when it registers (at least 8 characters, letters and numbers only, with at least one letter and one number). It logs in with its email and that password once an admin accepts it, and can change the password from its profile.
 - Blood Inventory Management
 - Donation Request Management
 - Approve/Complete Donations
