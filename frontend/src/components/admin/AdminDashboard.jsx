@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { getAdminDashboard, acceptBank, rejectBank, acceptCamp, rejectCamp, resetBankPassword } from '../../services/api'
 import { showBankCredentials } from '../../utils/bankCredentials'
+import AddAdmin from './AddAdmin'
 import './AdminDashboard.css'
 
 const AdminDashboard = () => {
@@ -159,6 +160,12 @@ const fetchDashboard = async () => {
           >
             <i className="ri-campground-line"></i> Camp Applications ({pendingCamps.length})
           </button>
+          <button
+            onClick={() => setActiveTab('addAdmin')}
+            className={`admin-nav-item ${activeTab === 'addAdmin' ? 'active' : ''}`}
+          >
+            <i className="ri-user-add-line"></i> Add Admin
+          </button>
         </div>
 
         <div className="admin-details">
@@ -252,6 +259,8 @@ const fetchDashboard = async () => {
               )}
             </>
           )}
+
+          {activeTab === 'addAdmin' && <AddAdmin />}
 
           {activeTab === 'camps' && (
             <>
