@@ -11,7 +11,6 @@ const db = require('../config/db');
 
 // ============ ADMIN LOGIN API ============
 router.post('/login', (req, res, next) => {
-    console.log('📨 Admin login request:', req.body);
     
     passport.authenticate('admin-local', (err, user, info) => {
         if (err) {

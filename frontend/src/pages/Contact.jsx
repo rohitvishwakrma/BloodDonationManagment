@@ -33,7 +33,7 @@ const Contact = () => {
             <div className="contact-info-card">
               <i className="ri-phone-line"></i>
               <h3>Call Us</h3>
-              <p><a href="tel:+919696891706">+91 96968 91706</a></p>
+              <p><a href="tel:+916263738729">+91 6263738729</a></p>
             </div>
           </div>
 
