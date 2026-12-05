@@ -41,7 +41,7 @@ const ask = async (question, hidden = false) => {
         console.error(`Not created: ${result.error}`);
         process.exitCode = 1;
     } else {
-        console.log(`Admin "${result.username}" (${result.email}) created. Log in at /#/admin/login.`);
+        console.log(`Admin "${result.username}" (${result.email}) created. Log in at /admin/login.`);
     }
 })().catch((err) => {
     console.error('admin:create failed:', err.message);

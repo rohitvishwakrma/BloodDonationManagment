@@ -62,7 +62,7 @@ const client = () => {
 
 // Registers a bank with its own password and accepts it (unless accepted: false)
 const createBank = async (name, { password = 'Bank1234', accepted = true, phone = '9876543210' } = {}) => {
-    const res = await client()('POST', '/bank/register', {
+    const res = await client()('POST', '/api/bank/register', {
         Blood_Bank_Name: `E2E Bank ${name}`, Email: mail(name), Contact_No: phone,
         password, re_password: password
     });
@@ -72,7 +72,7 @@ const createBank = async (name, { password = 'Bank1234', accepted = true, phone 
 };
 
 const createDonor = async (name, { password = 'Donor1234' } = {}) => {
-    const res = await client()('POST', '/donor/signup', {
+    const res = await client()('POST', '/api/donor/signup', {
         name: `E2E ${name}`, age: 30, gender: 'M', bloodgroup: 'O+', email: mail(name),
         phone: '9999999999', address: 'Test address', password, re_password: password
     });
@@ -89,7 +89,7 @@ const createAdmin = async (name, { password = 'Admin1234' } = {}) => {
 // Logs a fresh client in and returns it
 const loginAs = async (kind, account) => {
     const c = client();
-    const res = await c('POST', `/${kind}/login`, { username: account.username || account.email, password: account.password });
+    const res = await c('POST', `/api/${kind}/login`, { username: account.username || account.email, password: account.password });
     if (res.status !== 200) throw new Error(`login ${kind} ${account.email}: ${res.status} ${JSON.stringify(res.data)}`);
     return c;
 };
