@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { getBankDashboard, updateBank } from '../../services/api'
+import { useAuth } from '../../context/AuthContext'
 import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './BankProfile.css'
 
 const BankProfile = () => {
+  const { user, login } = useAuth()
   const [profile, setProfile] = useState({
     Blood_Bank_Name: '', Email: '', Hospital_Name: '', Contact_No: '', Address: '', bank_id: ''
   })
@@ -46,10 +48,12 @@ const BankProfile = () => {
         updateData.re_password = passwordData.re_password
         updateData.current_password = passwordData.current_password
       }
-      await updateBank(profile.bank_id, updateData)
-      setMessage({ text: 'Profile updated successfully!', type: 'success' })
+      const res = await updateBank(profile.bank_id, updateData)
+      // The email is also the login, so keep the logged-in user in step
+      if (res.data.username && user) login({ ...user, username: res.data.username })
+      setMessage({ text: res.data.message || 'Profile updated successfully!', type: 'success' })
       setPasswordData({ current_password: '', password: '', re_password: '' })
-      setTimeout(() => setMessage({ text: '', type: '' }), 3000)
+      setTimeout(() => setMessage({ text: '', type: '' }), 6000)
     } catch (err) {
       setMessage({ text: err.response?.data?.message || 'Update failed. Please try again.', type: 'error' })
       setTimeout(() => setMessage({ text: '', type: '' }), 3000)
@@ -99,9 +103,10 @@ const BankProfile = () => {
           <input 
             type="email" 
             value={profile.Email || ''} 
-            onChange={(e) => setProfile({ ...profile, Email: e.target.value })} 
-            required 
+            onChange={(e) => setProfile({ ...profile, Email: e.target.value })}
+            required
           />
+          <small style={{ color: '#666' }}>This is also your login email. If you change it, log in with the new one.</small>
         </div>
 
         <div className="bank-profile-form-group">

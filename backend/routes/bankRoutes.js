@@ -216,14 +216,49 @@ router.put('/profile/:bank_id', isBankAdmin, loginLimiter((req) => req.user.user
             }
         }
 
-        await updateBank(bank_id, req.body);
+        // The email is also the login username, so the two must change together
+        const email = String(req.body.Email || '').trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ success: false, message: 'A valid email is required' });
+        }
+        const emailChanged = email.toLowerCase() !== String(req.user.username).toLowerCase();
+        if (emailChanged) {
+            const [taken] = await db.query('SELECT id FROM bank_admin WHERE username = ? AND id <> ?', [email, req.user.id]);
+            if (taken.length > 0) {
+                return res.status(409).json({ success: false, message: 'Another blood bank already uses this email' });
+            }
+        }
+
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            await updateBank(bank_id, { ...req.body, Email: email }, conn);
+            if (emailChanged) {
+                await conn.query('UPDATE bank_admin SET username = ? WHERE id = ?', [email, req.user.id]);
+            }
+            await conn.commit();
+        } catch (err) {
+            await conn.rollback().catch(() => {});
+            if (err.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({ success: false, message: 'Another blood bank already uses this email' });
+            }
+            throw err;
+        } finally {
+            conn.release();
+        }
 
         if (changingPassword) {
             const hashed = await bcrypt.hash(req.body.password, 10);
             await updateBankAdminPassword(bank_id, hashed);
         }
 
-        res.json({ success: true, message: 'Profile updated successfully' });
+        res.json({
+            success: true,
+            message: emailChanged
+                ? `Profile updated. From now on, log in with ${email}.`
+                : 'Profile updated successfully',
+            username: email
+        });
     } catch (err) {
         console.error('❌ Profile update error:', err);
         res.status(500).json({ success: false, message: err.message });

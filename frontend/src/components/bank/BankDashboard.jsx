@@ -36,11 +36,12 @@ const BankDashboard = () => {
   const handleUpdateProfile = async (e) => {
     e.preventDefault()
     try {
-      await updateBank(bankData.bank_id, profile)
-      alert('Profile updated successfully')
+      const res = await updateBank(bankData.bank_id, profile)
+      // Says so when the login email changed
+      alert(res.data.message || 'Profile updated successfully')
       fetchDashboard()
     } catch (err) {
-      alert('Update failed')
+      alert(err.response?.data?.message || 'Update failed')
     }
   }
 
