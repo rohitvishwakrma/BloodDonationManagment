@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { serverError } = require('../utils/serverError');
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isAdmin } = require('../middleware/auth');
@@ -17,7 +18,7 @@ router.post('/login', loginLimiter(), (req, res, next) => {
     passport.authenticate('admin-local', (err, user, info) => {
         if (err) {
             console.log('❌ Auth error:', err);
-            return res.status(500).json({ success: false, message: err.message });
+            return serverError(res, err);
         }
         
         if (!user) {
@@ -28,7 +29,7 @@ router.post('/login', loginLimiter(), (req, res, next) => {
         req.logIn(user, (err) => {
             if (err) {
                 console.log('❌ Login error:', err);
-                return res.status(500).json({ success: false, message: err.message });
+                return serverError(res, err);
             }
             
             console.log('✅ Login successful:', user.email || user.username);
@@ -54,7 +55,7 @@ router.post('/signup', (req, res, next) => {
         res.json({ success: true, message: 'Admin created successfully' });
     } catch (err) {
         console.error('Add admin error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -66,7 +67,7 @@ router.get('/dashboard', isAdmin, async (req, res) => {
         const camps = await getAllCamps();
         res.json({ success: true, data: { stats, banks, camps } });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -104,7 +105,7 @@ router.post('/acceptBloodBank/:bank_id', isAdmin, async (req, res) => {
         });
     } catch (err) {
         console.error('Accept bank error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -126,7 +127,7 @@ router.post('/resetBankPassword/:bank_id', isAdmin, async (req, res) => {
         res.json({ success: true, message: 'Password reset successfully', username, tempPassword });
     } catch (err) {
         console.error('Reset bank password error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -138,7 +139,7 @@ router.post('/rejectBloodBank/:bank_id', isAdmin, async (req, res) => {
         res.json({ success: true, message: 'Bank rejected successfully' });
     } catch (err) {
         console.error('Reject bank error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -150,7 +151,7 @@ router.post('/acceptCamp/:camp_id', isAdmin, async (req, res) => {
         res.json({ success: true, message: 'Camp accepted successfully' });
     } catch (err) {
         console.error('Accept camp error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -162,7 +163,7 @@ router.post('/rejectCamp/:camp_id', isAdmin, async (req, res) => {
         res.json({ success: true, message: 'Camp rejected successfully' });
     } catch (err) {
         console.error('Reject camp error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -172,7 +173,7 @@ router.get('/banks', isAdmin, async (req, res) => {
         const banks = await getAllBanks();
         res.json({ success: true, data: banks });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -182,14 +183,14 @@ router.get('/camps', isAdmin, async (req, res) => {
         const camps = await getAllCamps();
         res.json({ success: true, data: camps });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
 // ============ ADMIN LOGOUT API ============
 router.post('/logout', (req, res) => {
     req.logout((err) => {
-        if (err) return res.status(500).json({ success: false, message: err.message });
+        if (err) return serverError(res, err);
         res.json({ success: true, message: 'Logged out successfully' });
     });
 });

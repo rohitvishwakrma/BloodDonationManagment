@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { serverError } = require('../utils/serverError');
 const { searchBloodAvailability } = require('../models/inventoryModel');
 
 // ============ API ROUTES (For React) ============
@@ -48,7 +49,7 @@ router.post('/search', async (req, res) => {
         });
     } catch (err) {
         console.error('Error in blood stock search:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 

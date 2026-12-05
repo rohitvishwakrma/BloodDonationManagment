@@ -24,7 +24,7 @@
 //         res.json({ success: true, message: 'Camp registered successfully', campId });
 //     } catch (err) {
 //         console.error('Camp registration error:', err);
-//         res.status(500).json({ success: false, message: err.message });
+//         serverError(res, err);
 //     }
 // });
 
@@ -43,7 +43,7 @@
 //         res.json({ success: true, camp_details: rows });
 //     } catch (err) {
 //         console.error('Camp search error:', err);
-//         res.status(500).json({ success: false, message: err.message });
+//         serverError(res, err);
 //     }
 // });
 
@@ -53,7 +53,7 @@
 //         const camps = await getAcceptedCamps();
 //         res.json({ success: true, data: camps });
 //     } catch (err) {
-//         res.status(500).json({ success: false, message: err.message });
+//         serverError(res, err);
 //     }
 // });
 // // Bank Dashboard API
@@ -83,13 +83,14 @@
 //         });
 //     } catch (err) {
 //         console.error('Dashboard error:', err);
-//         res.status(500).json({ success: false, message: err.message });
+//         serverError(res, err);
 //     }
 // });
 
 // module.exports = router;
 const express = require('express');
 const router = express.Router();
+const { serverError } = require('../utils/serverError');
 const { createCamp, searchCamps, getAllCamps, getAcceptedCamps, updateCampStatus } = require('../models/campModel');
 const db = require('../config/db');
 
@@ -100,7 +101,7 @@ router.post('/register', async (req, res) => {
         res.json({ success: true, message: 'Camp registered successfully', campId });
     } catch (err) {
         console.error('Camp registration error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -112,7 +113,7 @@ router.post('/search', async (req, res) => {
         res.json({ success: true, camp_details: camps });
     } catch (err) {
         console.error('Camp search error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -122,7 +123,7 @@ router.get('/camps', async (req, res) => {
         const camps = await getAllCamps();
         res.json({ success: true, data: camps });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -132,7 +133,7 @@ router.get('/accepted-camps', async (req, res) => {
         const camps = await getAcceptedCamps();
         res.json({ success: true, data: camps });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 

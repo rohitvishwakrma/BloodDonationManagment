@@ -45,7 +45,7 @@ const DonorDashboard = () => {
       alert('Profile updated successfully')
       fetchDashboard()
     } catch (err) {
-      alert('Update failed')
+      alert(err.response?.data?.message || 'Update failed')
     }
   }
 
@@ -93,7 +93,7 @@ const DonorDashboard = () => {
         alert('Donation request sent successfully!')
         fetchDashboard()
       } catch (err) {
-        alert('Failed to send request')
+        alert(err.response?.data?.message || 'Failed to send request')
       }
     }
   }
