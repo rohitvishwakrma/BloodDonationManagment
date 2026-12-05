@@ -74,15 +74,30 @@ app.use((req, res, next) => {
     next();
 });
 
-// ============ API ROUTES ONLY (No EJS) ============
-app.use('/api/auth', authRoutes);
+// ============ API (JSON only, everything under /api) ============
+// Page addresses (/bank/login, /admin/dashboard, ...) belong to the React app,
+// so every API address starts with /api and the two never clash.
 
-// For React - Serve JSON responses only
-app.use('/admin', adminRoutes);
-app.use('/donor', donorRoutes);
-app.use('/bank', bankRoutes);
-app.use('/camp', campRoutes);
-app.use('/availability', availabilityRoutes);
+// TEMPORARY: the frontend deployed before this change still calls /bank/...,
+// /admin/... etc. without /api. Until both Vercel and Railway run this version,
+// treat those calls as /api/... - but only API calls (axios asks for JSON),
+// never a browser loading a page, which asks for HTML.
+// Remove this block once the new frontend is live everywhere.
+const LEGACY_API_PREFIXES = ['/admin/', '/donor/', '/bank/', '/camp/', '/availability/'];
+app.use((req, res, next) => {
+    const wantsPage = req.method === 'GET' && (req.headers.accept || '').includes('text/html');
+    if (!wantsPage && LEGACY_API_PREFIXES.some((p) => req.path.startsWith(p))) {
+        req.url = '/api' + req.url;
+    }
+    next();
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/donor', donorRoutes);
+app.use('/api/bank', bankRoutes);
+app.use('/api/camp', campRoutes);
+app.use('/api/availability', availabilityRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -106,10 +121,18 @@ app.post('/api/logout', (req, res) => {
     });
 });
 
-// Serve the built React app (frontend/dist) from the same origin
+// Any other /api address does not exist
+app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, message: 'Not found' });
+});
+
+// When the backend also serves the built React app (frontend/dist, e.g. a
+// single-service deploy), every page address gets index.html and React shows
+// the page. On Railway with the frontend on Vercel there is no dist, so this
+// just answers with the API status.
 const frontendDist = path.join(__dirname, '..', 'frontend', 'dist');
 app.use(express.static(frontendDist));
-app.get('/', (req, res, next) => {
+app.get(/.*/, (req, res) => {
     res.sendFile(path.join(frontendDist, 'index.html'), (err) => {
         if (err) res.json({ message: 'Blood Bank API is running', status: 'success' });
     });

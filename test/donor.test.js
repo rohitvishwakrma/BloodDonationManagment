@@ -6,7 +6,7 @@ const { db, start, client, createBank, createDonor, loginAs } = require('./helpe
 before(start);
 
 test('signup enforces the password rule', async () => {
-    const res = await client()('POST', '/donor/signup', {
+    const res = await client()('POST', '/api/donor/signup', {
         name: 'Weak', email: 'weak-donor@example.invalid', password: 'abc123', re_password: 'abc123'
     });
     assert.equal(res.status, 400);
@@ -17,7 +17,7 @@ test("a donor cannot change another donor's profile", async () => {
     const b = await createDonor('donorB');
     const asA = await loginAs('donor', a);
 
-    const res = await asA('PUT', `/donor/profile/${b.id}`, { name: 'HACKED', phone: '1', address: 'x', password: 'Hacked123', re_password: 'Hacked123' });
+    const res = await asA('PUT', `/api/donor/profile/${b.id}`, { name: 'HACKED', phone: '1', address: 'x', password: 'Hacked123', re_password: 'Hacked123' });
     assert.equal(res.status, 403);
     const [[row]] = await db.query('SELECT name FROM donor WHERE id = ?', [b.id]);
     assert.equal(row.name, 'E2E donorB');
@@ -29,11 +29,11 @@ test('changing a donor password needs the current one', async () => {
     const s = await loginAs('donor', d);
     const base = { name: 'E2E pw', phone: '1', address: 'x', password: 'NewDonor12', re_password: 'NewDonor12' };
 
-    assert.equal((await s('PUT', `/donor/profile/${d.id}`, base)).status, 400, 'missing current');
-    assert.equal((await s('PUT', `/donor/profile/${d.id}`, { ...base, current_password: 'wrong' })).status, 400, 'wrong current');
-    assert.equal((await s('PUT', `/donor/profile/${d.id}`, { ...base, password: 'weak', re_password: 'weak', current_password: d.password })).status, 400, 'weak new');
-    assert.equal((await s('PUT', `/donor/profile/${d.id}`, { ...base, current_password: d.password })).status, 200);
-    assert.equal((await s('PUT', `/donor/profile/${d.id}`, { name: 'E2E pw', phone: '2', address: 'y' })).status, 200, 'edit without password');
+    assert.equal((await s('PUT', `/api/donor/profile/${d.id}`, base)).status, 400, 'missing current');
+    assert.equal((await s('PUT', `/api/donor/profile/${d.id}`, { ...base, current_password: 'wrong' })).status, 400, 'wrong current');
+    assert.equal((await s('PUT', `/api/donor/profile/${d.id}`, { ...base, password: 'weak', re_password: 'weak', current_password: d.password })).status, 400, 'weak new');
+    assert.equal((await s('PUT', `/api/donor/profile/${d.id}`, { ...base, current_password: d.password })).status, 200);
+    assert.equal((await s('PUT', `/api/donor/profile/${d.id}`, { name: 'E2E pw', phone: '2', address: 'y' })).status, 200, 'edit without password');
     await loginAs('donor', { email: d.email, password: 'NewDonor12' });
 });
 
@@ -44,14 +44,14 @@ test('donation requests always belong to the logged-in donor', async () => {
     const asA = await loginAs('donor', a);
     const asB = await loginAs('donor', b);
 
-    assert.equal((await asA('POST', '/donor/donation-request', { bank_id: bank.id, donor_id: b.id })).status, 200);
+    assert.equal((await asA('POST', '/api/donor/donation-request', { bank_id: bank.id, donor_id: b.id })).status, 200);
     let [rows] = await db.query('SELECT donor_id FROM donation WHERE bank_id = ?', [bank.id]);
     assert.deepEqual(rows.map((r) => r.donor_id), [a.id], 'filed for A, not the B in the body');
 
-    assert.equal((await asA('POST', '/donor/donation-request', { bank_id: bank.id })).status, 400, 'already pending');
+    assert.equal((await asA('POST', '/api/donor/donation-request', { bank_id: bank.id })).status, 400, 'already pending');
 
-    await asB('POST', '/donor/donation-request', { bank_id: bank.id });
-    await asA('DELETE', `/donor/donation-request/${b.id}`);
+    await asB('POST', '/api/donor/donation-request', { bank_id: bank.id });
+    await asA('DELETE', `/api/donor/donation-request/${b.id}`);
     [rows] = await db.query('SELECT donor_id FROM donation WHERE bank_id = ?', [bank.id]);
     assert.deepEqual(rows.map((r) => r.donor_id), [b.id], "A's cancel only removed A's request");
 });
