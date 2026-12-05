@@ -1,23 +1,32 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import './Home.css'
+
+const slides = ['/home7.png', '/header8.png', '/header9.png']
+const bloodTypes = ['A+', 'B+', 'AB+', 'O+', 'A-', 'B-', 'AB-', 'O-']
+
+const bloodInfo = {
+  'A+': { donate: 'A+, AB+', receive: 'A+, A-, O+, O-' },
+  'B+': { donate: 'B+, AB+', receive: 'B+, B-, O+, O-' },
+  'AB+': { donate: 'AB+', receive: 'Everyone' },
+  'O+': { donate: 'O+, A+, B+, AB+', receive: 'O+, O-' },
+  'A-': { donate: 'A+, A-, AB+, AB-', receive: 'A-, O-' },
+  'B-': { donate: 'B+, B-, AB+, AB-', receive: 'B-, O-' },
+  'AB-': { donate: 'AB+, AB-', receive: 'AB-, A-, B-, O-' },
+  'O-': { donate: 'Everyone', receive: 'O-' }
+}
+
+const actions = [
+  { to: '/availability', icon: 'ri-search-line', title: 'Find blood', text: 'Check blood stock at banks near you.' },
+  { to: '/camp/search', icon: 'ri-map-pin-line', title: 'Donation camps', text: 'Find a blood donation camp in your district.' },
+  { to: '/donor/signup', icon: 'ri-user-heart-line', title: 'Become a donor', text: 'Register once and request donations online.' },
+  { to: '/bank/registration', icon: 'ri-hospital-line', title: 'Register a blood bank', text: 'List your bank and manage its stock.' },
+  { to: '/camp/registration', icon: 'ri-flag-line', title: 'Organise a camp', text: 'Register a camp so donors can find it.' }
+]
 
 const Home = () => {
   const [activeBlood, setActiveBlood] = useState('A+')
   const [currentSlide, setCurrentSlide] = useState(0)
-  
-  const slides = ['/home7.png', '/header8.png', '/header9.png']
-  const bloodTypes = ['A+', 'B+', 'AB+', 'O+', 'A-', 'B-', 'AB-', 'O-']
-  
-  const bloodInfo = {
-    'A+': { donate: 'A+, AB+', receive: 'A+, A-, O+, O-' },
-    'B+': { donate: 'B+, AB+', receive: 'B+, B-, O+, O-' },
-    'AB+': { donate: 'AB+', receive: 'Everyone' },
-    'O+': { donate: 'O+, A+, B+, AB+', receive: 'O+, O-' },
-    'A-': { donate: 'A+, A-, AB+, AB-', receive: 'A-, O-' },
-    'B-': { donate: 'B+, B-, AB+, AB-', receive: 'B-, O-' },
-    'AB-': { donate: 'AB+, AB-', receive: 'AB-, A-, B-, O-' },
-    'O-': { donate: 'Everyone', receive: 'O-' }
-  }
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -27,82 +36,76 @@ const Home = () => {
   }, [])
 
   return (
-    <div>
-      {/* Slider */}
-      <div style={styles.sliderContainer}>
-        <div style={{ ...styles.slider, transform: `translateX(-${currentSlide * 100}%)` }}>
-          {slides.map((slide, index) => (
-            <img key={index} src={slide} alt={`Slide ${index + 1}`} style={styles.slideImg} />
+    <div className="home">
+      <section className="home-hero">
+        <div className="home-slider">
+          <div className="home-slides" style={{ transform: `translateX(-${currentSlide * 100}%)` }}>
+            {slides.map((slide, index) => (
+              <img key={slide} src={slide} alt={index === 0 ? 'Donate blood, save lives' : ''} />
+            ))}
+          </div>
+          <div className="home-dots">
+            {slides.map((slide, index) => (
+              <button
+                key={slide}
+                className={currentSlide === index ? 'active' : ''}
+                onClick={() => setCurrentSlide(index)}
+                aria-label={`Show slide ${index + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="home-section">
+        <div className="home-actions">
+          {actions.map((a) => (
+            <Link key={a.to} to={a.to} className="home-action">
+              <span className="home-action-icon"><i className={a.icon}></i></span>
+              <span className="home-action-title">{a.title}</span>
+              <span className="home-action-text">{a.text}</span>
+              <i className="ri-arrow-right-line home-action-arrow"></i>
+            </Link>
           ))}
         </div>
-        <div style={styles.dotContainer}>
-          {slides.map((_, index) => (
-            <div
-              key={index}
-              style={{ ...styles.dot, backgroundColor: currentSlide === index ? '#c0392b' : 'rgba(0,0,0,0.5)' }}
-              onClick={() => setCurrentSlide(index)}
-            />
-          ))}
-        </div>
-      </div>
+      </section>
 
-      {/* Link Container */}
-      <div style={styles.linkContainer}>
-        <Link to="/availability" style={{ ...styles.linkBox, backgroundColor: 'brown' }}>Search Blood Availability</Link>
-        <Link to="/bank/registration" style={{ ...styles.linkBox, backgroundColor: '#2891C0' }}>Register Blood Bank</Link>
-        <Link to="/camp/search" style={{ ...styles.linkBox, backgroundColor: 'green' }}>Search Donation Camp</Link>
-        <Link to="/donor/login" style={{ ...styles.linkBox, backgroundColor: '#384cf3' }}>Donor Login</Link>
-        <Link to="/camp/registration" style={{ ...styles.linkBox, backgroundColor: 'orange' }}>Register Blood Camp</Link>
-      </div>
-
-      {/* Blood Compatibility Table */}
-      <div style={styles.tableContainer}>
-        <div style={styles.tablePart}>
-          <div style={styles.tableBox}>
-            <h2 style={styles.title}>Compatible Blood Type Donors</h2>
-            <div style={styles.bloodButtons}>
-              {bloodTypes.map(type => (
+      <section className="home-section">
+        <div className="home-compat">
+          <div className="home-compat-body">
+            <h2>Compatible blood types</h2>
+            <p className="home-compat-lead">Pick a blood type to see who it can give to and receive from.</p>
+            <div className="home-blood-types" role="tablist">
+              {bloodTypes.map((type) => (
                 <button
                   key={type}
-                  style={{ ...styles.bloodBtn, backgroundColor: activeBlood === type ? '#BF222B' : 'white', color: activeBlood === type ? 'white' : 'black' }}
+                  role="tab"
+                  aria-selected={activeBlood === type}
+                  className={activeBlood === type ? 'active' : ''}
                   onClick={() => setActiveBlood(type)}
                 >
                   {type}
                 </button>
               ))}
             </div>
-            <div style={styles.cardContainer}>
-              <h3 style={styles.cardTitle}>{activeBlood} Blood Type</h3>
-              <p><strong>Donate Blood To:</strong> {bloodInfo[activeBlood].donate}</p>
-              <p><strong>Receive Blood From:</strong> {bloodInfo[activeBlood].receive}</p>
+            <div className="home-compat-result">
+              <div>
+                <span className="home-compat-label"><i className="ri-arrow-right-up-line"></i> Can donate to</span>
+                <strong>{bloodInfo[activeBlood].donate}</strong>
+              </div>
+              <div>
+                <span className="home-compat-label"><i className="ri-arrow-left-down-line"></i> Can receive from</span>
+                <strong>{bloodInfo[activeBlood].receive}</strong>
+              </div>
             </div>
           </div>
-          <div style={styles.tableImg}>
-            <img src="/blood.webp" alt="Blood" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <div className="home-compat-img">
+            <img src="/blood.webp" alt="" />
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
-}
-
-const styles = {
-  sliderContainer: { width: '100vw', height: '70vh', overflow: 'hidden', position: 'relative' },
-  slider: { display: 'flex', width: '100%', height: '70vh', transition: 'transform 1s ease-in-out' },
-  slideImg: { width: '100vw', height: '70vh', objectFit: 'cover' },
-  dotContainer: { position: 'absolute', bottom: '10px', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: '10px' },
-  dot: { width: '12px', height: '12px', borderRadius: '50%', cursor: 'pointer' },
-  linkContainer: { display: 'flex', justifyContent: 'center', gap: '20px', padding: '30px', flexWrap: 'wrap' },
-  linkBox: { padding: '15px 25px', borderRadius: '8px', color: 'white', textDecoration: 'none', fontWeight: 'bold' },
-  tableContainer: { padding: '30px' },
-  tablePart: { display: 'flex', gap: '30px', backgroundColor: 'white', borderRadius: '10px', overflow: 'hidden', boxShadow: '0 0 10px rgba(0,0,0,0.1)' },
-  tableBox: { flex: 1, padding: '30px' },
-  title: { textAlign: 'center', marginBottom: '20px', color: '#BF222B' },
-  bloodButtons: { display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '20px' },
-  bloodBtn: { width: '60px', height: '60px', borderRadius: '50%', border: '1px solid red', cursor: 'pointer', fontWeight: 'bold' },
-  cardContainer: { backgroundColor: '#fff', borderRadius: '10px', padding: '20px', boxShadow: '0 0 16px lightgreen', lineHeight: '1.8' },
-  cardTitle: { color: '#c0392b', marginBottom: '15px' },
-  tableImg: { width: '40%', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f8f9fa' }
 }
 
 export default Home
