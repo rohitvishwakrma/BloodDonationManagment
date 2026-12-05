@@ -151,7 +151,7 @@ const AdminDashboard = () => {
             onClick={() => setActiveTab('camps')} 
             className={`admin-nav-item ${activeTab === 'camps' ? 'active' : ''}`}
           >
-            <i className="ri-campground-line"></i> Camp Applications ({pendingCamps.length})
+            <i className="ri-tent-line"></i> Camp Applications ({pendingCamps.length})
           </button>
           <button
             onClick={() => setActiveTab('addAdmin')}

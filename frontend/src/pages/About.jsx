@@ -1,7 +1,28 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getPublicStats } from '../services/api'
 import './About.css'
 
+// Each figure comes from the database and links to where you can act on it
+const STAT_CARDS = [
+  { key: 'donors', icon: 'ri-user-heart-line', label: 'Registered Donors', to: '/donor/signup', action: 'Become a donor' },
+  { key: 'banks', icon: 'ri-bank-line', label: 'Blood Banks', to: '/availability', action: 'Check blood stock' },
+  { key: 'camps', icon: 'ri-tent-line', label: 'Donation Camps', to: '/camp/search', action: 'Find a camp' },
+  { key: 'donations', icon: 'ri-heart-line', label: 'Donations Completed', to: '/donor/login', action: 'Donor login' }
+]
+
 const About = () => {
+  // null while loading; false if the numbers could not be loaded
+  const [stats, setStats] = useState(null)
+
+  useEffect(() => {
+    let active = true
+    getPublicStats()
+      .then((res) => { if (active) setStats(res.data.stats) })
+      .catch(() => { if (active) setStats(false) })
+    return () => { active = false }
+  }, [])
+
   return (
     <div className="about-page">
       <div className="about-container">
@@ -64,29 +85,19 @@ const About = () => {
           <p>By leveraging the power of technology, Rakt Daan aspires to build a supportive network that not only addresses immediate blood needs but also fosters a culture of altruism and community support. Join us in our mission to save lives and make blood donation a more accessible and impactful process for everyone involved.</p>
         </div>
 
-        {/* Stats Section */}
-        <div className="about-stats">
-          <div className="stat-card">
-            <i className="ri-user-heart-line"></i>
-            <h3>10,000+</h3>
-            <p>Active Donors</p>
+        {/* Stats Section: live totals */}
+        {stats !== false && (
+          <div className="about-stats">
+            {STAT_CARDS.map((card) => (
+              <Link key={card.key} to={card.to} className="stat-card">
+                <i className={card.icon}></i>
+                <h3>{stats ? stats[card.key].toLocaleString('en-IN') : '…'}</h3>
+                <p>{card.label}</p>
+                <span className="stat-card-link">{card.action} <i className="ri-arrow-right-line"></i></span>
+              </Link>
+            ))}
           </div>
-          <div className="stat-card">
-            <i className="ri-bank-line"></i>
-            <h3>500+</h3>
-            <p>Blood Banks</p>
-          </div>
-          <div className="stat-card">
-            <i className="ri-campground-line"></i>
-            <h3>1,000+</h3>
-            <p>Donation Camps</p>
-          </div>
-          <div className="stat-card">
-            <i className="ri-heart-line"></i>
-            <h3>50,000+</h3>
-            <p>Lives Saved</p>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   )

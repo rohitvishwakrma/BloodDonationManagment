@@ -58,7 +58,7 @@ const Navbar = () => {
             Donate Blood <i className="ri-arrow-down-s-line"></i>
           </button>
           <div className={`dropdown-content ${openDropdown === 'donate' ? 'show' : ''}`}>
-            <Link to="/camp/search"><i className="ri-campground-line"></i> Search Donation Camp</Link>
+            <Link to="/camp/search"><i className="ri-tent-line"></i> Search Donation Camp</Link>
             <Link to="/donor/login"><i className="ri-user-line"></i> Donor Login</Link>
           </div>
         </div>

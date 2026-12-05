@@ -104,6 +104,17 @@ app.get('/api/health', (req, res) => {
     res.json({ message: 'Blood Bank API is running', status: 'success' });
 });
 
+// Public totals for the About page (counts only, no personal data)
+const { getPublicStats } = require('./models/statsModel');
+const { serverError } = require('./utils/serverError');
+app.get('/api/stats', async (req, res) => {
+    try {
+        res.json({ success: true, stats: await getPublicStats() });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
 // API Routes
 app.get('/api/current-user', (req, res) => {
     if (req.user) {

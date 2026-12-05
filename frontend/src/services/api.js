@@ -67,6 +67,9 @@ export const getAllCamps = () => API.get('/api/camp/camps')
 export const searchBloodStock = (data) => API.post('/api/availability/search', data)
 export const getBloodGroups = () => API.get('/api/availability/blood-groups')
 export const getStates = () => API.get('/api/availability/states')
+
+// ============ PUBLIC ============
+export const getPublicStats = () => API.get('/api/stats')
 export const getDistricts = (state) => API.get(`/api/availability/districts/${encodeURIComponent(state)}`)
 
 export default API
