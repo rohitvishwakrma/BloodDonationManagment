@@ -1,7 +1,8 @@
 import axios from 'axios'
 
 const API = axios.create({
-    // Same origin by default: Vite proxies in dev, Express serves the build in prod
+    // Every API address starts with /api. With VITE_API_URL empty the calls stay
+    // on the same site: Vite proxies /api in dev, Express serves the build in prod
     baseURL: import.meta.env.VITE_API_URL || '',
     withCredentials: true,
     headers: { 
@@ -24,49 +25,48 @@ export const getCurrentUser = () => API.get('/api/current-user')
 export const logout = () => API.post('/api/logout')
 
 // ============ DONOR APIS ============
-export const donorLogin = (data) => API.post('/donor/login', data)
-export const donorSignup = (data) => API.post('/donor/signup', data)
-export const getDonorDashboard = () => API.get('/donor/dashboard')
-export const updateDonor = (id, data) => API.put(`/donor/profile/${id}`, data)
-export const searchBanksByLocation = (data) => API.post('/donor/banks/search', data)
-export const donateRequest = (data) => API.post('/donor/donation-request', data)
-export const dropRequest = (donorId) => API.delete(`/donor/donation-request/${donorId}`)
-export const getDonationHistory = () => API.get('/donor/donation-history')
-export const getAllBanks = () => API.get('/donor/banks')
+export const donorLogin = (data) => API.post('/api/donor/login', data)
+export const donorSignup = (data) => API.post('/api/donor/signup', data)
+export const getDonorDashboard = () => API.get('/api/donor/dashboard')
+export const updateDonor = (id, data) => API.put(`/api/donor/profile/${id}`, data)
+export const searchBanksByLocation = (data) => API.post('/api/donor/banks/search', data)
+export const donateRequest = (data) => API.post('/api/donor/donation-request', data)
+export const dropRequest = (donorId) => API.delete(`/api/donor/donation-request/${donorId}`)
+export const getDonationHistory = () => API.get('/api/donor/donation-history')
+export const getAllBanks = () => API.get('/api/donor/banks')
 
 // ============ BANK APIS ============
-export const bankLogin = (data) => API.post('/bank/login', data)
-export const bankRegister = (data) => API.post('/bank/register', data)
-export const getBankDashboard = () => API.get('/bank/dashboard')
-export const updateBank = (bankId, data) => API.put(`/bank/profile/${bankId}`, data)
-export const changeBankPassword = (data) => API.post('/bank/change-password', data)
-export const approveDonation = (donationId, data) => API.post(`/bank/donation/approve/${donationId}`, data)
-export const completeDonation = (donationId, bankId, donorId) => API.post(`/bank/donation/complete/${donationId}/${bankId}/${donorId}`)
-export const updateDonorBloodGroup = (donorId, bloodGroup) => API.put(`/bank/donor/${donorId}/blood-group/${bloodGroup}`)
-export const getBankInventory = () => API.get('/bank/inventory')
-export const getBankDonations = () => API.get('/bank/donations')
+export const bankLogin = (data) => API.post('/api/bank/login', data)
+export const bankRegister = (data) => API.post('/api/bank/register', data)
+export const getBankDashboard = () => API.get('/api/bank/dashboard')
+export const updateBank = (bankId, data) => API.put(`/api/bank/profile/${bankId}`, data)
+export const changeBankPassword = (data) => API.post('/api/bank/change-password', data)
+export const approveDonation = (donationId, data) => API.post(`/api/bank/donation/approve/${donationId}`, data)
+export const completeDonation = (donationId, bankId, donorId) => API.post(`/api/bank/donation/complete/${donationId}/${bankId}/${donorId}`)
+export const getBankInventory = () => API.get('/api/bank/inventory')
+export const getBankDonations = () => API.get('/api/bank/donations')
 
 // ============ ADMIN APIS ============
-export const adminLogin = (data) => API.post('/admin/login', data)
-export const adminSignup = (data) => API.post('/admin/signup', data)
-export const getAdminDashboard = () => API.get('/admin/dashboard')
-export const acceptBank = (bankId) => API.post(`/admin/acceptBloodBank/${bankId}`)
-export const rejectBank = (bankId) => API.post(`/admin/rejectBloodBank/${bankId}`)
-export const resetBankPassword = (bankId) => API.post(`/admin/resetBankPassword/${bankId}`)
-export const acceptCamp = (campId) => API.post(`/admin/acceptCamp/${campId}`)
-export const rejectCamp = (campId) => API.post(`/admin/rejectCamp/${campId}`)
-export const getAllBanksAdmin = () => API.get('/admin/banks')
-export const getAllCampsAdmin = () => API.get('/admin/camps')
+export const adminLogin = (data) => API.post('/api/admin/login', data)
+export const adminSignup = (data) => API.post('/api/admin/signup', data)
+export const getAdminDashboard = () => API.get('/api/admin/dashboard')
+export const acceptBank = (bankId) => API.post(`/api/admin/acceptBloodBank/${bankId}`)
+export const rejectBank = (bankId) => API.post(`/api/admin/rejectBloodBank/${bankId}`)
+export const resetBankPassword = (bankId) => API.post(`/api/admin/resetBankPassword/${bankId}`)
+export const acceptCamp = (campId) => API.post(`/api/admin/acceptCamp/${campId}`)
+export const rejectCamp = (campId) => API.post(`/api/admin/rejectCamp/${campId}`)
+export const getAllBanksAdmin = () => API.get('/api/admin/banks')
+export const getAllCampsAdmin = () => API.get('/api/admin/camps')
 
 // ============ CAMP APIS ============
-export const campRegister = (data) => API.post('/camp/register', data)
-export const searchCamps = (data) => API.post('/camp/search', data)
-export const getAllCamps = () => API.get('/camp/camps')
+export const campRegister = (data) => API.post('/api/camp/register', data)
+export const searchCamps = (data) => API.post('/api/camp/search', data)
+export const getAllCamps = () => API.get('/api/camp/camps')
 
 // ============ AVAILABILITY APIS ============
-export const searchBloodStock = (data) => API.post('/availability/search', data)
-export const getBloodGroups = () => API.get('/availability/blood-groups')
-export const getStates = () => API.get('/availability/states')
-export const getDistricts = (state) => API.get(`/availability/districts/${state}`)
+export const searchBloodStock = (data) => API.post('/api/availability/search', data)
+export const getBloodGroups = () => API.get('/api/availability/blood-groups')
+export const getStates = () => API.get('/api/availability/states')
+export const getDistricts = (state) => API.get(`/api/availability/districts/${encodeURIComponent(state)}`)
 
 export default API
