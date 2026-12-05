@@ -32,7 +32,7 @@ const CampRegistration = () => {
       <div className="camp-reg-container">
         <div className="camp-reg-header">
           <h3>
-            <i className="ri-campground-line"></i> Camp Registration
+            <i className="ri-tent-line"></i> Camp Registration
           </h3>
           <p>Register your blood donation camp to reach more donors</p>
         </div>

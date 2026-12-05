@@ -35,7 +35,7 @@ const CampList = () => {
     <div className="camp-list-container">
       <div className="camp-list-header">
         <h2>
-          <i className="ri-campground-line"></i> Upcoming Blood Donation Camps
+          <i className="ri-tent-line"></i> Upcoming Blood Donation Camps
         </h2>
         <p>Find and join blood donation camps near you</p>
       </div>
