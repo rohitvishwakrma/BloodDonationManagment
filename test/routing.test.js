@@ -8,7 +8,7 @@ before(async () => { base = await start(); });
 
 // All API routes, as [method, path]. Each must exist under /api (anything but 404).
 const API_ROUTES = [
-    ['GET', '/api/health'], ['GET', '/api/current-user'], ['POST', '/api/logout'],
+    ['GET', '/api/health'], ['GET', '/api/stats'], ['GET', '/api/current-user'], ['POST', '/api/logout'],
     ['GET', '/api/auth/status'], ['GET', '/api/auth/current-user'], ['POST', '/api/auth/logout'],
     ['POST', '/api/admin/login'], ['POST', '/api/admin/signup'], ['GET', '/api/admin/dashboard'],
     ['POST', '/api/admin/acceptBloodBank/1'], ['POST', '/api/admin/resetBankPassword/1'],
