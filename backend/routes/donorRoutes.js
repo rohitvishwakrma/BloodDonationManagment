@@ -17,6 +17,7 @@ const {
 } = require('../models/donorModel');
 const { getAcceptedBanks } = require('../models/bankModel');
 const { checkSignup, nextEligibleDate, checkSelfCheck } = require('../utils/donorRules');
+const notify = require('../utils/notify');
 const db = require('../config/db');
 
 // ============ DONOR SIGNUP API ============
@@ -183,7 +184,8 @@ router.post('/donation-request', isDonor, async (req, res) => {
             return res.status(400).json({ success: false, message: 'You already have an open donation request. Drop it if it is still pending, or wait until the bank finishes it.' });
         }
 
-        await createDonationRequest(donor_id, bank_id, answers);
+        const donationId = await createDonationRequest(donor_id, bank_id, answers);
+        await notify.donationRequested(donationId);
         res.json({ success: true, message: 'Donation request sent successfully' });
     } catch (err) {
         console.error('Donation request error:', err);

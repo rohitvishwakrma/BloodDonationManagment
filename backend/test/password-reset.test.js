@@ -1,6 +1,6 @@
 // "Forgot password" for donors and banks: the emailed link, its one use and
 // its expiry, and answers that never reveal whether an account exists.
-const { test, before, after } = require('node:test');
+const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { db, mail, start, client, createBank, createDonor, loginAs } = require('./helpers');
 const { setMailOverride } = require('../utils/mailer');
@@ -10,7 +10,6 @@ before(async () => {
     await start();
     setMailOverride((message) => { outbox.push(message); });
 });
-after(() => setMailOverride(null));
 
 const tokenIn = (message) => message.text.match(/reset-password\?token=([0-9a-f]{64})/)[1];
 

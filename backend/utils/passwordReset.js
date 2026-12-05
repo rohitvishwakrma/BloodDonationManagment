@@ -7,20 +7,12 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
-const { sendMail } = require('./mailer');
+const { sendMail, frontendUrl, escapeHtml } = require('./mailer');
 
 const LINK_MINUTES = 30;
 const TYPES = ['donor', 'bank'];
 
 const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
-
-// Where the reset page lives: FRONTEND_URL, else the first allowed CORS
-// origin (the deployed frontend), else the local dev server.
-const frontendUrl = () => (
-    process.env.FRONTEND_URL ||
-    (process.env.CORS_ORIGIN || '').split(',')[0].trim() ||
-    'http://localhost:5173'
-).replace(/\/+$/, '');
 
 // The account to reset for this email, or null: [id, name, email]
 const findAccount = async (type, email) => {
@@ -72,8 +64,6 @@ const requestReset = async (type, email) => {
             "<p>If you didn't ask for this, ignore this email: your password stays the same.</p>"
     });
 };
-
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // The live reset row for this token, or null if it is unknown, used or expired
 const findLiveReset = async (token) => {

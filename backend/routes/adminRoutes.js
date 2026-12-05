@@ -11,6 +11,16 @@ const { getAllCamps, updateCampStatus, deleteCamp } = require('../models/campMod
 const { initializeInventory } = require('../models/inventoryModel');
 const db = require('../config/db');
 const { ensureBankLogin, resetBankPassword } = require('../models/bankAdminModel');
+const notify = require('../utils/notify');
+
+// A bank's or camp's current status (pending, accepted, rejected), or null if
+// it doesn't exist. Used to email only when the status actually changes.
+const statusOf = async (kind, id) => {
+    const [[row]] = kind === 'bank'
+        ? await db.query('SELECT Action FROM bank WHERE bank_id = ?', [id])
+        : await db.query('SELECT Action FROM blood_camp WHERE camp_id = ?', [id]);
+    return row ? row.Action : null;
+};
 
 // ============ ADMIN LOGIN API ============
 router.post('/login', loginLimiter(), (req, res, next) => {
@@ -75,7 +85,8 @@ router.get('/dashboard', isAdmin, async (req, res) => {
 router.post('/acceptBloodBank/:bank_id', isAdmin, async (req, res) => {
     try {
         const bankId = req.params.bank_id;
-        
+        const before = await statusOf('bank', bankId);
+
         // Update bank status to accepted
         await updateBankStatus(bankId, 'accepted');
         
@@ -97,6 +108,8 @@ router.post('/acceptBloodBank/:bank_id', isAdmin, async (req, res) => {
         } finally {
             conn.release();
         }
+
+        if (before !== 'accepted') await notify.bankDecided(bankId, 'accepted', { tempPassword: Boolean(tempPassword) });
 
         res.json({
             success: true,
@@ -135,7 +148,9 @@ router.post('/resetBankPassword/:bank_id', isAdmin, async (req, res) => {
 router.post('/rejectBloodBank/:bank_id', isAdmin, async (req, res) => {
     try {
         const bankId = req.params.bank_id;
+        const before = await statusOf('bank', bankId);
         await updateBankStatus(bankId, 'rejected');
+        if (before && before !== 'rejected') await notify.bankDecided(bankId, 'rejected');
         res.json({ success: true, message: 'Bank rejected successfully' });
     } catch (err) {
         console.error('Reject bank error:', err);
@@ -147,7 +162,9 @@ router.post('/rejectBloodBank/:bank_id', isAdmin, async (req, res) => {
 router.post('/acceptCamp/:camp_id', isAdmin, async (req, res) => {
     try {
         const campId = req.params.camp_id;
+        const before = await statusOf('camp', campId);
         await updateCampStatus(campId, 'accepted');
+        if (before && before !== 'accepted') await notify.campDecided(campId, 'accepted');
         res.json({ success: true, message: 'Camp accepted successfully' });
     } catch (err) {
         console.error('Accept camp error:', err);
@@ -159,7 +176,9 @@ router.post('/acceptCamp/:camp_id', isAdmin, async (req, res) => {
 router.post('/rejectCamp/:camp_id', isAdmin, async (req, res) => {
     try {
         const campId = req.params.camp_id;
+        const before = await statusOf('camp', campId);
         await updateCampStatus(campId, 'rejected');
+        if (before && before !== 'rejected') await notify.campDecided(campId, 'rejected');
         res.json({ success: true, message: 'Camp rejected successfully' });
     } catch (err) {
         console.error('Reject camp error:', err);

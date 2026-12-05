@@ -13,6 +13,7 @@ const { getAllDonors } = require('../models/donorModel');
 const db = require('../config/db');
 const { validatePassword } = require('../utils/helpers');
 const { nextEligibleDate, checkScreening, toDateString, VITALS, CONFIRMS } = require('../utils/donorRules');
+const notify = require('../utils/notify');
 
 // ============ BANK LOGIN API ============
 router.post('/login', loginLimiter(), async (req, res) => {
@@ -152,6 +153,7 @@ router.post('/donation/approve/:donation_id', isBankAdmin, async (req, res) => {
         console.log('✅ Approving donation:', donation_id);
 
         await approveDonation(donation_id, donation_date, donation_time);
+        await notify.donationScheduled(donation_id);
         res.json({ success: true, message: 'Donation approved successfully' });
     } catch (err) {
         console.error('❌ Approve error:', err);
@@ -209,6 +211,7 @@ router.post('/donation/complete/:donation_id/:bank_id/:donor_id', isBankAdmin, a
             screening
         );
         
+        await notify.donationCompleted(donation_id);
         res.json({ success: true, message: 'Donation completed successfully' });
     } catch (err) {
         console.error('❌ Complete error:', err);
@@ -251,6 +254,7 @@ router.post('/donation/defer/:donation_id', isBankAdmin, async (req, res) => {
             "UPDATE donation SET status = 'deferred', deferral_reason = ?, screening = ? WHERE id = ?",
             [reason, screening, donation_id]
         );
+        await notify.donationDeferred(donation_id);
         res.json({ success: true, message: 'Donation deferred' });
     } catch (err) {
         console.error('❌ Defer error:', err);

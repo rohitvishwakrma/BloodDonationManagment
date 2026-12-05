@@ -24,6 +24,7 @@ const app = require('../app');
 const db = require('../config/db');
 const { runMigrations } = require('../utils/migrate');
 const { addAdmin } = require('../models/adminModel');
+const { setMailOverride } = require('../utils/mailer');
 
 const tag = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const mail = (name) => `e2e-${name}-${tag}@example.invalid`;
@@ -34,6 +35,9 @@ let base;
 // Starts the app on a free port (once per test file)
 const start = async () => {
     if (server) return base;
+    // Never send real email from tests, even if .env has SMTP settings.
+    // Tests that check email set their own catcher after this.
+    setMailOverride(() => {});
     await runMigrations();
     server = await new Promise((resolve) => {
         const s = app.listen(0, () => resolve(s));

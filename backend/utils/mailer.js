@@ -32,7 +32,14 @@ const getTransport = () => {
 // sendMail({ to, subject, text, html }). Resolves even if sending fails, after
 // logging it: the caller's answer must not reveal whether an email went out.
 const sendMail = async (message) => {
-    if (override) return override(message);
+    if (override) {
+        try {
+            await override(message);
+        } catch (err) {
+            console.error('Email could not be sent:', err.message);
+        }
+        return;
+    }
     if (!isConfigured()) {
         if (process.env.NODE_ENV === 'production') {
             console.error('Email is not set up (SMTP_HOST missing): could not send', JSON.stringify(message.subject));
@@ -51,4 +58,15 @@ const sendMail = async (message) => {
 // Tests catch email here instead of sending it. Pass null to undo.
 const setMailOverride = (fn) => { override = fn; };
 
-module.exports = { sendMail, setMailOverride };
+// Where the website lives, for links in emails: FRONTEND_URL, else the first
+// allowed CORS origin (the deployed frontend), else the local dev server.
+const frontendUrl = () => (
+    process.env.FRONTEND_URL ||
+    (process.env.CORS_ORIGIN || '').split(',')[0].trim() ||
+    'http://localhost:5173'
+).replace(/\/+$/, '');
+
+const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+module.exports = { sendMail, setMailOverride, frontendUrl, escapeHtml };
