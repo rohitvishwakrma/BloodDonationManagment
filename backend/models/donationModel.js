@@ -35,12 +35,15 @@ const approveDonation = async (donationId, donationDate, donationTime) => {
 };
 
 // Complete donation
-const completeDonation = async (donationId, bankId, donorId, bloodGroup, donationDate) => {
+const completeDonation = async (donationId, bankId, donorId, bloodGroup, donationDate, screening) => {
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
-        
-        await connection.query('UPDATE donation SET status = "completed" WHERE id = ?', [donationId]);
+
+        await connection.query(
+            'UPDATE donation SET status = "completed", screening = ? WHERE id = ?',
+            [JSON.stringify(screening), donationId]
+        );
         await connection.query('UPDATE donor SET total_donation = total_donation + 1 WHERE id = ?', [donorId]);
         
         const expiryDate = new Date(donationDate);

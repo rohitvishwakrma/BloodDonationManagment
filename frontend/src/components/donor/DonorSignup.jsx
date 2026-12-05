@@ -76,12 +76,12 @@ const DonorSignup = () => {
 
             <div className="donor-signup-field">
               <label><i className="ri-calendar-line"></i> Age <span className="required-star">*</span></label>
-              <input type="number" name="age" maxLength="2" placeholder="Enter your age" onChange={(e) => setFormData({ ...formData, age: e.target.value })} required />
+              <input type="number" name="age" min="18" max="65" title="Donors must be 18 to 65 years old" placeholder="Enter your age (18–65)" onChange={(e) => setFormData({ ...formData, age: e.target.value })} required />
             </div>
 
             <div className="donor-signup-field">
               <label><i className="ri-id-card-line"></i> Aadhar Number <span className="required-star">*</span></label>
-              <input type="text" name="aadhar" maxLength="12" placeholder="Enter 12-digit Aadhar number" onChange={(e) => setFormData({ ...formData, aadhar: e.target.value })} required />
+              <input type="text" name="aadhar" maxLength="12" inputMode="numeric" pattern="[2-9][0-9]{11}" title="12 digits, not starting with 0 or 1" placeholder="Enter 12-digit Aadhar number" onChange={(e) => setFormData({ ...formData, aadhar: e.target.value })} required />
             </div>
 
             <div className="donor-signup-field">
@@ -121,7 +121,7 @@ const DonorSignup = () => {
 
             <div className="donor-signup-field">
               <label><i className="ri-phone-line"></i> Mobile Number <span className="required-star">*</span></label>
-              <input type="tel" name="phone" maxLength="10" placeholder="Enter 10-digit mobile number" onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required />
+              <input type="tel" name="phone" maxLength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number starting with 6, 7, 8 or 9" placeholder="Enter 10-digit mobile number" onChange={(e) => setFormData({ ...formData, phone: e.target.value })} required />
             </div>
 
             <div className="donor-signup-field full-width">
@@ -131,7 +131,7 @@ const DonorSignup = () => {
 
             <div className="donor-signup-field">
               <label><i className="ri-mail-line"></i> Pincode <span className="required-star">*</span></label>
-              <input type="text" name="pin" maxLength="6" placeholder="Enter 6-digit pincode" onChange={(e) => setFormData({ ...formData, pin: e.target.value })} required />
+              <input type="text" name="pin" maxLength="6" inputMode="numeric" pattern="[1-9][0-9]{5}" title="6-digit pincode" placeholder="Enter 6-digit pincode" onChange={(e) => setFormData({ ...formData, pin: e.target.value })} required />
             </div>
 
             <div className="donor-signup-field"></div>

@@ -8,7 +8,13 @@ const COLUMNS = [
         table: 'bank_admin',
         column: 'must_change_password',
         definition: 'TINYINT(1) NOT NULL DEFAULT 0 AFTER role'
-    }
+    },
+    // The donor's health answers when asking to donate
+    { table: 'donation', column: 'self_check', definition: 'JSON NULL' },
+    // The bank's readings before the donation
+    { table: 'donation', column: 'screening', definition: 'JSON NULL' },
+    // Why the bank turned the donor away, when status is 'deferred'
+    { table: 'donation', column: 'deferral_reason', definition: 'VARCHAR(255) NULL' }
 ];
 
 const runMigrations = async () => {

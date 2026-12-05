@@ -12,6 +12,7 @@ const { updateBankAdminPassword } = require('../models/bankAdminModel');
 const { getAllDonors } = require('../models/donorModel');
 const db = require('../config/db');
 const { validatePassword } = require('../utils/helpers');
+const { nextEligibleDate, checkScreening, toDateString, VITALS, CONFIRMS } = require('../utils/donorRules');
 
 // ============ BANK LOGIN API ============
 router.post('/login', loginLimiter(), async (req, res) => {
@@ -143,8 +144,9 @@ router.post('/donation/approve/:donation_id', isBankAdmin, async (req, res) => {
         if (rows.length === 0) {
             return res.status(404).json({ success: false, message: 'Donation request not found' });
         }
-        if (rows[0].status === 'completed') {
-            return res.status(400).json({ success: false, message: 'This donation is already completed' });
+        // An approved one may be approved again to change its date
+        if (rows[0].status !== 'pending' && rows[0].status !== 'approved') {
+            return res.status(400).json({ success: false, message: `This donation is already ${rows[0].status}` });
         }
 
         console.log('✅ Approving donation:', donation_id);
@@ -169,27 +171,89 @@ router.post('/donation/complete/:donation_id/:bank_id/:donor_id', isBankAdmin, a
         if (rows.length === 0) {
             return res.status(404).json({ success: false, message: 'Donation request not found' });
         }
-        if (rows[0].status === 'completed') {
-            return res.status(400).json({ success: false, message: 'This donation is already completed' });
+        if (rows[0].status !== 'approved') {
+            return res.status(400).json({
+                success: false,
+                message: rows[0].status === 'pending'
+                    ? 'Approve this donation and set a date first'
+                    : `This donation is already ${rows[0].status}`
+            });
         }
         const donor_id = rows[0].donor_id;
 
+        // A donation at another bank may have been completed since the request
+        const nextEligible = await nextEligibleDate(donor_id);
+        if (nextEligible) {
+            return res.status(400).json({
+                success: false,
+                message: `This donor gave blood recently and can donate again from ${nextEligible}. Defer the donation instead.`
+            });
+        }
+
+        const { error, problems, screening } = checkScreening(req.body.screening);
+        if (error) {
+            return res.status(400).json({ success: false, message: error, problems });
+        }
+
         console.log('✅ Completing donation:', { donation_id, bank_id, donor_id });
-        
+
         const [donor] = await db.query('SELECT bloodgroup FROM donor WHERE id = ?', [donor_id]);
         const bloodGroup = donor[0]?.bloodgroup;
-        
+
         await completeDonation(
-            donation_id, 
-            bank_id, 
-            donor_id, 
-            bloodGroup, 
-            new Date().toISOString().split('T')[0]
+            donation_id,
+            bank_id,
+            donor_id,
+            bloodGroup,
+            toDateString(new Date()),
+            screening
         );
         
         res.json({ success: true, message: 'Donation completed successfully' });
     } catch (err) {
         console.error('❌ Complete error:', err);
+        serverError(res, err);
+    }
+});
+
+// ============ DEFER DONATION API ============
+// The donor came but can't give blood today (failed screening, unwell, too
+// soon). Nothing is added to stock; the donor sees the reason and can ask again.
+router.post('/donation/defer/:donation_id', isBankAdmin, async (req, res) => {
+    try {
+        const { donation_id } = req.params;
+        const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
+        if (!reason) {
+            return res.status(400).json({ success: false, message: 'Please give a reason for deferring' });
+        }
+        if (reason.length > 255) {
+            return res.status(400).json({ success: false, message: 'Please keep the reason under 255 characters' });
+        }
+
+        const [rows] = await db.query('SELECT status FROM donation WHERE id = ? AND bank_id = ?', [donation_id, req.user.bank_id]);
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Donation request not found' });
+        }
+        if (rows[0].status !== 'pending' && rows[0].status !== 'approved') {
+            return res.status(400).json({ success: false, message: `This donation is already ${rows[0].status}` });
+        }
+
+        // Keep whatever readings were taken, even ones out of range
+        const taken = req.body.screening && typeof req.body.screening === 'object' ? req.body.screening : {};
+        const readings = {};
+        for (const key of Object.keys(VITALS)) {
+            const value = Number(taken[key]);
+            if (taken[key] !== '' && taken[key] != null && Number.isFinite(value)) readings[key] = value;
+        }
+        for (const key of Object.keys(CONFIRMS)) readings[key] = taken[key] === true;
+        const screening = JSON.stringify(readings);
+        await db.query(
+            "UPDATE donation SET status = 'deferred', deferral_reason = ?, screening = ? WHERE id = ?",
+            [reason, screening, donation_id]
+        );
+        res.json({ success: true, message: 'Donation deferred' });
+    } catch (err) {
+        console.error('❌ Defer error:', err);
         serverError(res, err);
     }
 });

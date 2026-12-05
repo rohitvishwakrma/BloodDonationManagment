@@ -71,11 +71,26 @@ const createBank = async (name, { password = 'Bank1234', accepted = true, phone 
     return { id: res.data.bankId, email: mail(name), password };
 };
 
-const createDonor = async (name, { password = 'Donor1234' } = {}) => {
-    const res = await client()('POST', '/api/donor/signup', {
-        name: `E2E ${name}`, age: 30, gender: 'M', bloodgroup: 'O+', email: mail(name),
-        phone: '9999999999', address: 'Test address', password, re_password: password
-    });
+// A valid sign-up form for a new donor. Each one gets its own Aadhaar number.
+let aadharCount = 0;
+const donorForm = (name, { password = 'Donor1234', gender = 'male' } = {}) => ({
+    name: `E2E ${name}`, age: 30, gender, bloodgroup: 'O+', email: mail(name),
+    aadhar: `9${(tag.slice(-8) + String(aadharCount++).padStart(3, '0')).slice(-11)}`,
+    father_name: 'E2E Father', phone: '9999999999', address: 'Test address', pin: '462001',
+    password, re_password: password
+});
+
+// Answers and readings that pass every health check
+const SELF_CHECK_OK = { alcohol_24h: false, illness: false, antibiotics: false, tattoo_surgery_12m: false };
+const SCREENING_OK = {
+    weight_kg: 62, hemoglobin: 13.8, bp_systolic: 118, bp_diastolic: 78,
+    pulse: 72, temperature_c: 36.8, no_alcohol: true, no_illness: true
+};
+
+const createDonor = async (name, options = {}) => {
+    const form = donorForm(name, options);
+    const { password } = form;
+    const res = await client()('POST', '/api/donor/signup', form);
     if (res.status !== 200) throw new Error(`createDonor ${name}: ${res.status} ${JSON.stringify(res.data)}`);
     return { id: res.data.donorId, email: mail(name), password };
 };
@@ -115,4 +130,7 @@ after(async () => {
     await db.pool.end();
 });
 
-module.exports = { db, tag, mail, start, client, createBank, createDonor, createAdmin, loginAs };
+module.exports = {
+    db, tag, mail, start, client, createBank, createDonor, createAdmin, loginAs,
+    donorForm, SELF_CHECK_OK, SCREENING_OK
+};

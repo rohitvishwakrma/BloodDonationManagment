@@ -1,7 +1,7 @@
 // Bank dashboard actions: donations, profile, login email and phone number.
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { db, start, client, createBank, createDonor, createAdmin, loginAs } = require('./helpers');
+const { db, start, client, createBank, createDonor, createAdmin, loginAs, SELF_CHECK_OK, SCREENING_OK } = require('./helpers');
 
 before(start);
 
@@ -10,23 +10,23 @@ test("a bank can only approve and complete its own donations", async () => {
     const y = await createBank('bankY');
     const donor = await createDonor('giver');
     const other = await createDonor('other');
-    await (await loginAs('donor', donor))('POST', '/api/donor/donation-request', { bank_id: y.id });
+    await (await loginAs('donor', donor))('POST', '/api/donor/donation-request', { bank_id: y.id, self_check: SELF_CHECK_OK });
     const [[don]] = await db.query('SELECT id FROM donation WHERE bank_id = ? AND donor_id = ?', [y.id, donor.id]);
 
     const asX = await loginAs('bank', x);
     const asY = await loginAs('bank', y);
     assert.equal((await asX('POST', `/api/bank/donation/approve/${don.id}`, { donation_date: '2026-12-10', donation_time: '10:00' })).status, 404);
-    assert.equal((await asX('POST', `/api/bank/donation/complete/${don.id}/${x.id}/${donor.id}`)).status, 404);
+    assert.equal((await asX('POST', `/api/bank/donation/complete/${don.id}/${x.id}/${donor.id}`, { screening: SCREENING_OK })).status, 404);
 
     assert.equal((await asY('POST', `/api/bank/donation/approve/${don.id}`, { donation_date: '2026-12-10', donation_time: '10:00' })).status, 200);
     // URL ids are wrong on purpose: they must be ignored
-    assert.equal((await asY('POST', `/api/bank/donation/complete/${don.id}/${x.id}/${other.id}`)).status, 200);
+    assert.equal((await asY('POST', `/api/bank/donation/complete/${don.id}/${x.id}/${other.id}`, { screening: SCREENING_OK })).status, 200);
     const [[hist]] = await db.query('SELECT bank_id, donor_id FROM donation_history WHERE donation_id = ?', [don.id]);
     assert.deepEqual({ ...hist }, { bank_id: y.id, donor_id: donor.id });
     const [[stock]] = await db.query("SELECT quantity FROM inventory WHERE bank_id = ? AND bloodgroup = 'O+'", [y.id]);
     assert.equal(stock.quantity, 1);
 
-    assert.equal((await asY('POST', `/api/bank/donation/complete/${don.id}/${y.id}/${donor.id}`)).status, 400, 'not twice');
+    assert.equal((await asY('POST', `/api/bank/donation/complete/${don.id}/${y.id}/${donor.id}`, { screening: SCREENING_OK })).status, 400, 'not twice');
 });
 
 test('a bank can only update its own profile', async () => {

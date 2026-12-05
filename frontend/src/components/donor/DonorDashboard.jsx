@@ -1,7 +1,18 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../context/useAuth'
 import { getDonorDashboard, updateDonor, searchBanksByLocation, donateRequest, dropRequest } from '../../services/api'
+import Dialog from '../common/Dialog'
 import './DonorDashboard.css'
+
+// Asked before every donation request. The answer to each must be "No".
+const HEALTH_QUESTIONS = [
+  ['alcohol_24h', 'Have you had alcohol in the last 24 hours?'],
+  ['illness', 'Do you have fever, cold or any other illness right now?'],
+  ['antibiotics', 'Are you taking antibiotics or other medicine?'],
+  ['tattoo_surgery_12m', 'Have you had a tattoo, piercing or surgery in the last 12 months?']
+]
+
+const formatDate = (day) => new Date(`${day}T00:00:00`).toDateString()
 
 const DonorDashboard = () => {
   const { user } = useAuth()
@@ -12,6 +23,12 @@ const DonorDashboard = () => {
   const [location, setLocation] = useState({ state: '', district: '' })
   const [profile, setProfile] = useState({})
   const [searching, setSearching] = useState(false)
+  const [nextEligible, setNextEligible] = useState(null)
+  // The bank the donor is answering the health questions for
+  const [askBank, setAskBank] = useState(null)
+  const [answers, setAnswers] = useState({})
+  const [askError, setAskError] = useState('')
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     fetchDashboard()
@@ -33,6 +50,7 @@ const DonorDashboard = () => {
         setDonationData(responseData.donationHistory || [])
         setBanks(responseData.banks || [])
         setProfile(responseData.user || {})
+        setNextEligible(responseData.nextEligibleDate || null)
     } catch (err) {
         console.error('Dashboard error:', err)
     }
@@ -86,15 +104,29 @@ const DonorDashboard = () => {
     }
   }
 
-  const handleDonate = async (bankId) => {
-    if (window.confirm('Are you sure you want to donate to this bank?')) {
-      try {
-        await donateRequest({ bank_id: bankId, donor_id: user.id })
-        alert('Donation request sent successfully!')
-        fetchDashboard()
-      } catch (err) {
-        alert(err.response?.data?.message || 'Failed to send request')
-      }
+  const handleDonate = (bank) => {
+    setAskBank(bank)
+    setAnswers({})
+    setAskError('')
+  }
+
+  const handleSendRequest = async (e) => {
+    e.preventDefault()
+    if (HEALTH_QUESTIONS.some(([key]) => answers[key] === undefined)) {
+      setAskError('Please answer every question')
+      return
+    }
+    setSending(true)
+    setAskError('')
+    try {
+      await donateRequest({ bank_id: askBank.bank_id, self_check: answers })
+      setAskBank(null)
+      alert('Donation request sent successfully!')
+      fetchDashboard()
+    } catch (err) {
+      setAskError(err.response?.data?.message || 'Failed to send request')
+    } finally {
+      setSending(false)
     }
   }
 
@@ -105,7 +137,8 @@ const DonorDashboard = () => {
     }
   }
 
-  const pendingRequests = donationData.filter(d => d.status === 'pending' || d.status === 'approved')
+  // Open requests, and deferrals so the donor sees why
+  const pendingRequests = donationData.filter(d => ['pending', 'approved', 'deferred'].includes(d.status))
   const completedDonations = donationData.filter(d => d.status === 'completed')
   
   // Display banks - search result or all banks
@@ -139,6 +172,10 @@ const DonorDashboard = () => {
                 <h3>Total Donations</h3>
                 <p>{profile.total_donation || 0}</p>
               </div>
+              <div className="donor-card">
+                <h3>Next Donation</h3>
+                <p className="donor-next">{nextEligible ? `From ${formatDate(nextEligible)}` : 'You can donate now'}</p>
+              </div>
             </div>
             <div className="donor-table-container">
               <h3>Recent Donation Requests</h3>
@@ -153,17 +190,24 @@ const DonorDashboard = () => {
                 </thead>
                 <tbody>
                   {pendingRequests.length === 0 ? (
-                    <tr><td colSpan="4" style={{textAlign: 'center'}}>No pending requests</td></tr>
+                    <tr><td colSpan="4" style={{textAlign: 'center'}}>No donation requests</td></tr>
                   ) : (
                     pendingRequests.map((d, i) => (
                       <tr key={i}>
                         <td>{new Date(d.application_date).toDateString()}</td>
                         <td>{d.Blood_Bank_Name}</td>
-                        <td><span className={`status-${d.status}`}>{d.status}</span></td>
                         <td>
-                          <button onClick={() => handleDropRequest(d.donor_id)} className="donor-drop-btn">
-                            Drop Request
-                          </button>
+                          <span className={`status-${d.status}`}>{d.status}</span>
+                          {d.status === 'deferred' && d.deferral_reason && (
+                            <div className="donor-deferral">{d.deferral_reason}</div>
+                          )}
+                        </td>
+                        <td>
+                          {d.status === 'pending' ? (
+                            <button onClick={() => handleDropRequest(d.donor_id)} className="donor-drop-btn">
+                              Drop Request
+                            </button>
+                          ) : '—'}
                         </td>
                       </tr>
                     ))
@@ -236,6 +280,11 @@ const DonorDashboard = () => {
                 {searching ? 'Searching...' : 'Search Banks'}
               </button>
             </form>
+            {nextEligible && (
+              <p className="donor-wait-note">
+                You gave blood recently. You can ask to donate again from {formatDate(nextEligible)}.
+              </p>
+            )}
             <div className="donor-table-container">
               <h3>Available Blood Banks</h3>
               {displayBanks.length === 0 ? (
@@ -265,7 +314,7 @@ const DonorDashboard = () => {
                         <td>{bank.Contact_No || bank.Conatct_No || 'N/A'}</td>
                         <td>{bank.Address}</td>
                         <td>
-                          <button onClick={() => handleDonate(bank.bank_id)} className="donor-donate-btn">
+                          <button onClick={() => handleDonate(bank)} className="donor-donate-btn" disabled={Boolean(nextEligible)}>
                             Donate Here
                           </button>
                         </td>
@@ -306,6 +355,39 @@ const DonorDashboard = () => {
           </section>
         )}
       </div>
+
+      {askBank && (
+        <Dialog title="Before you donate" onClose={() => setAskBank(null)}>
+          <form onSubmit={handleSendRequest}>
+            <p className="dialog-note">
+              A few health questions for your request to <strong>{askBank.Blood_Bank_Name}</strong>.
+              The bank will also check you before the donation.
+            </p>
+            {HEALTH_QUESTIONS.map(([key, question]) => (
+              <div className="dialog-question" key={key}>
+                <span>{question}</span>
+                <span className="dialog-choices">
+                  <label>
+                    <input type="radio" name={key} checked={answers[key] === true}
+                      onChange={() => setAnswers({ ...answers, [key]: true })} /> Yes
+                  </label>
+                  <label>
+                    <input type="radio" name={key} checked={answers[key] === false}
+                      onChange={() => setAnswers({ ...answers, [key]: false })} /> No
+                  </label>
+                </span>
+              </div>
+            ))}
+            {askError && <div className="dialog-error">{askError}</div>}
+            <div className="dialog-actions">
+              <button type="button" className="dialog-secondary" onClick={() => setAskBank(null)}>Cancel</button>
+              <button type="submit" className="dialog-primary" disabled={sending}>
+                {sending ? 'Sending...' : 'Send request'}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </div>
   )
 }

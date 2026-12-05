@@ -16,34 +16,34 @@ const {
     createDonor
 } = require('../models/donorModel');
 const { getAcceptedBanks } = require('../models/bankModel');
+const { checkSignup, nextEligibleDate, checkSelfCheck } = require('../utils/donorRules');
 const db = require('../config/db');
 
 // ============ DONOR SIGNUP API ============
 router.post('/signup', async (req, res) => {
     try {
-        let { 
-            name, age, gender, bloodgroup, email, phone, address, 
-            password, aadhar, father_name, pin 
-        } = req.body;
-        
+        const { error, donor } = checkSignup(req.body);
+        if (error) {
+            return res.status(400).json({ success: false, message: error });
+        }
+
+        const { password } = req.body;
         const passwordError = validatePassword(password, req.body.re_password);
         if (passwordError) {
             return res.status(400).json({ success: false, message: passwordError });
         }
 
-        const existing = await getDonorByEmail(email);
+        const existing = await getDonorByEmail(donor.email);
         if (existing) {
             return res.status(400).json({ success: false, message: 'Email already exists' });
         }
-        
+        const [sameAadhar] = await db.query('SELECT 1 FROM donor WHERE aadhar = ?', [donor.aadhar]);
+        if (sameAadhar.length > 0) {
+            return res.status(409).json({ success: false, message: 'This Aadhaar number is already registered' });
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
-        const donorId = await createDonor({ 
-            name, age, gender, bloodgroup, email, phone, address, 
-            password: hashedPassword,
-            aadhar: aadhar || null,
-            father_name: father_name || null,
-            pin: pin || null
-        });
+        const donorId = await createDonor({ ...donor, password: hashedPassword });
         
         res.json({ success: true, message: 'Donor registered successfully', donorId });
     } catch (err) {
@@ -85,14 +85,16 @@ router.get('/dashboard', isDonor, async (req, res) => {
         const user = await getDonorById(req.user.id);
         const donationHistory = await getDonationHistory(req.user.id);
         const banks = await getAcceptedBanks();
-        
-        res.json({ 
-            success: true, 
-            data: { 
-                user, 
-                donationHistory, 
-                banks 
-            } 
+        const nextEligible = await nextEligibleDate(req.user.id);
+
+        res.json({
+            success: true,
+            data: {
+                user,
+                donationHistory,
+                banks,
+                nextEligibleDate: nextEligible
+            }
         });
     } catch (err) {
         console.error('Dashboard error:', err);
@@ -157,17 +159,31 @@ router.post('/donation-request', isDonor, async (req, res) => {
         const donor_id = req.user.id;
         const { bank_id } = req.body;
         console.log('Donation request received:', { bank_id, donor_id });
-        
-        const [existing] = await db.query(
-            'SELECT * FROM donation WHERE donor_id = ? AND bank_id = ? AND status = "pending"',
-            [donor_id, bank_id]
-        );
-        
-        if (existing.length > 0) {
-            return res.status(400).json({ success: false, message: 'Donation request already pending' });
+
+        const nextEligible = await nextEligibleDate(donor_id);
+        if (nextEligible) {
+            return res.status(400).json({
+                success: false,
+                message: `You gave blood recently. You can donate again from ${nextEligible}.`
+            });
         }
-        
-        await createDonationRequest(donor_id, bank_id);
+
+        const { error, answers } = checkSelfCheck(req.body.self_check);
+        if (error) {
+            return res.status(400).json({ success: false, message: error });
+        }
+
+        // One open request at a time, at any bank
+        const [existing] = await db.query(
+            "SELECT 1 FROM donation WHERE donor_id = ? AND status IN ('pending', 'approved')",
+            [donor_id]
+        );
+
+        if (existing.length > 0) {
+            return res.status(400).json({ success: false, message: 'You already have an open donation request. Drop it if it is still pending, or wait until the bank finishes it.' });
+        }
+
+        await createDonationRequest(donor_id, bank_id, answers);
         res.json({ success: true, message: 'Donation request sent successfully' });
     } catch (err) {
         console.error('Donation request error:', err);

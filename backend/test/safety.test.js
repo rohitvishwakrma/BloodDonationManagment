@@ -1,7 +1,7 @@
 // Login attempt limits and error messages that reveal nothing about the server.
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { tag, mail, start, client, createBank } = require('./helpers');
+const { start, client, createBank, donorForm } = require('./helpers');
 const { serverError } = require('../utils/serverError');
 
 before(start);
@@ -56,10 +56,10 @@ test('duplicate values get a clear 409 without SQL details', async () => {
 });
 
 test('a duplicate Aadhaar at signup is reported plainly', async () => {
-    const aadhar = `9${tag}`.slice(0, 12).padEnd(12, '0');
     const anon = client();
-    const body = (name) => ({ name, email: mail(name), password: 'Donor1234', re_password: 'Donor1234', aadhar });
-    assert.equal((await anon('POST', '/api/donor/signup', body('aadharA'))).status, 200);
+    const first = donorForm('aadharA');
+    const body = (name) => ({ ...donorForm(name), aadhar: first.aadhar });
+    assert.equal((await anon('POST', '/api/donor/signup', first)).status, 200);
     const second = await anon('POST', '/api/donor/signup', body('aadharB'));
     assert.equal(second.status, 409);
     assert.equal(second.data.message, 'This Aadhaar number is already registered');

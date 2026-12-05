@@ -90,6 +90,9 @@ CREATE TABLE IF NOT EXISTS donation (
     donation_time TIME,
     status VARCHAR(20) DEFAULT 'pending',
     application_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    self_check JSON NULL,
+    screening JSON NULL,
+    deferral_reason VARCHAR(255) NULL,
     FOREIGN KEY (bank_id) REFERENCES bank(bank_id) ON DELETE CASCADE,
     FOREIGN KEY (donor_id) REFERENCES donor(id) ON DELETE CASCADE
 );

@@ -1,6 +1,21 @@
 import React, { useState, useEffect } from 'react'
-import { getBankDashboard, updateBank, approveDonation, completeDonation } from '../../services/api'
+import { getBankDashboard, updateBank, approveDonation, completeDonation, deferDonation } from '../../services/api'
+import Dialog from '../common/Dialog'
 import './BankDashboard.css'
+
+// Readings taken before a donation: [key, label, allowed range, step]
+const READINGS = [
+  ['weight_kg', 'Weight (kg)', 'at least 45', '0.1'],
+  ['hemoglobin', 'Haemoglobin (g/dL)', 'at least 12.5', '0.1'],
+  ['bp_systolic', 'Blood pressure, upper (mmHg)', '100–140', '1'],
+  ['bp_diastolic', 'Blood pressure, lower (mmHg)', '60–90', '1'],
+  ['pulse', 'Pulse (per minute)', '60–100', '1'],
+  ['temperature_c', 'Temperature (°C)', 'up to 37.5', '0.1']
+]
+const CONFIRMATIONS = [
+  ['no_alcohol', 'Donor is not under the influence of alcohol'],
+  ['no_illness', 'Donor has no illness, infection or fever']
+]
 
 const BankDashboard = () => {
   const [activeSection, setActiveSection] = useState('dashboard')
@@ -11,6 +26,12 @@ const BankDashboard = () => {
   const [profile, setProfile] = useState({})
   const [selectedDate, setSelectedDate] = useState({})
   const [selectedTime, setSelectedTime] = useState({})
+  // The approved donation being screened, and the screening form
+  const [screenFor, setScreenFor] = useState(null)
+  const [screening, setScreening] = useState({})
+  const [deferReason, setDeferReason] = useState('')
+  const [screenError, setScreenError] = useState(null)
+  const [busy, setBusy] = useState(false)
 
   const fetchDashboard = async () => {
     try {
@@ -28,9 +49,7 @@ const BankDashboard = () => {
   }
 
   useEffect(() => {
-    // Load once on open. State is only set after the request finishes, not
-    // synchronously in the effect, so the cascading-render warning does not apply.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // Load once on open
     fetchDashboard()
   }, [])
 
@@ -61,14 +80,46 @@ const BankDashboard = () => {
     }
   }
 
-  const handleCompleteDonation = async (donationId, bankId, donorId) => {
-    if (window.confirm('Complete this donation?')) {
-      try {
-        await completeDonation(donationId, bankId, donorId)
-      } catch (err) {
-        alert(err.response?.data?.message || 'Could not complete donation')
-      }
+  const openScreening = (donation, donor) => {
+    setScreenFor({ ...donation, donorName: donor?.name, bloodgroup: donor?.bloodgroup })
+    setScreening({})
+    setDeferReason('')
+    setScreenError(null)
+  }
+
+  const handleCompleteDonation = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setScreenError(null)
+    try {
+      await completeDonation(screenFor.id, bankData.bank_id, screenFor.donor_id, screening)
+      setScreenFor(null)
       fetchDashboard()
+    } catch (err) {
+      const data = err.response?.data || {}
+      setScreenError({ message: data.message || 'Could not complete donation', problems: data.problems || [] })
+      // Suggest the failed checks as the reason to defer
+      if (data.problems?.length && !deferReason) setDeferReason(data.problems.join('; ').slice(0, 255))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleDeferDonation = async () => {
+    if (!deferReason.trim()) {
+      setScreenError({ message: 'Please write why the donor is deferred', problems: [] })
+      return
+    }
+    setBusy(true)
+    setScreenError(null)
+    try {
+      await deferDonation(screenFor.id, { reason: deferReason.trim(), screening })
+      setScreenFor(null)
+      fetchDashboard()
+    } catch (err) {
+      setScreenError({ message: err.response?.data?.message || 'Could not defer donation', problems: [] })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -187,10 +238,10 @@ const BankDashboard = () => {
                         <td>{d.donation_date ? new Date(d.donation_date).toDateString() : 'Not scheduled'}</td>
                         <td>
                           <button 
-                            onClick={() => handleCompleteDonation(d.id, bankData.bank_id, d.donor_id)} 
+                            onClick={() => openScreening(d, donor)} 
                             className="bank-complete-btn"
                           >
-                            <i className="ri-check-line"></i> Complete
+                            <i className="ri-stethoscope-line"></i> Screen &amp; Complete
                           </button>
                         </td>
                       </tr>
@@ -286,6 +337,54 @@ const BankDashboard = () => {
           </div>
         )}
       </div>
+
+      {screenFor && (
+        <Dialog title="Health screening" onClose={() => setScreenFor(null)}>
+          <form onSubmit={handleCompleteDonation}>
+            <p className="dialog-note">
+              <strong>{screenFor.donorName}</strong> ({screenFor.bloodgroup}). Enter today's readings.
+              The donation can only be completed if every reading is in range.
+            </p>
+            <div className="dialog-grid">
+              {READINGS.map(([key, label, range, step]) => (
+                <label key={key}>
+                  <span>{label} <small>({range})</small></span>
+                  <input type="number" step={step} min="0" required value={screening[key] ?? ''}
+                    onChange={(e) => setScreening({ ...screening, [key]: e.target.value })} />
+                </label>
+              ))}
+            </div>
+            {CONFIRMATIONS.map(([key, label]) => (
+              <label className="dialog-check" key={key}>
+                <input type="checkbox" checked={screening[key] === true}
+                  onChange={(e) => setScreening({ ...screening, [key]: e.target.checked })} />
+                {label}
+              </label>
+            ))}
+            {screenError && (
+              <div className="dialog-error">
+                {screenError.message}
+                {screenError.problems.length > 0 && (
+                  <ul>{screenError.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+                )}
+              </div>
+            )}
+            <label className="dialog-field">
+              Reason, if the donor can't donate today
+              <input type="text" maxLength="255" value={deferReason} placeholder="e.g. Low haemoglobin, had alcohol"
+                onChange={(e) => setDeferReason(e.target.value)} />
+            </label>
+            <div className="dialog-actions">
+              <button type="button" className="dialog-warning" disabled={busy} onClick={handleDeferDonation}>
+                Defer donor
+              </button>
+              <button type="submit" className="dialog-primary" disabled={busy}>
+                {busy ? 'Saving...' : 'Complete donation'}
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </div>
   )
 }

@@ -8,7 +8,7 @@ const getDonorByEmail = async (email) => {
 
 // Get donor by ID
 const getDonorById = async (id) => {
-    const [rows] = await db.query('SELECT id, name, email, bloodgroup, phone, address, aadhar FROM donor WHERE id = ?', [id]);
+    const [rows] = await db.query('SELECT id, name, email, bloodgroup, gender, phone, address, aadhar, total_donation FROM donor WHERE id = ?', [id]);
     return rows[0];
 };
 
@@ -20,12 +20,12 @@ const getAllDonors = async () => {
 
 // Create donor
 const createDonor = async (data) => {
-    const { name, age, gender, bloodgroup, email, phone, address, password, aadhar, father_name } = data;
-    
+    const { name, age, gender, bloodgroup, email, phone, address, password, aadhar, father_name, pin } = data;
+
     const [result] = await db.query(
-        `INSERT INTO donor (name, age, gender, bloodgroup, email, phone, address, password, aadhar, father_name) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [name, age, gender, bloodgroup, email, phone, address, password, aadhar || null, father_name || null]
+        `INSERT INTO donor (name, age, gender, bloodgroup, email, phone, address, password, aadhar, father_name, pin)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [name, age, gender, bloodgroup, email, phone, address, password, aadhar || null, father_name || null, pin || null]
     );
     return result.insertId;
 };
@@ -55,18 +55,18 @@ const getDonationHistory = async (donorId) => {
         `SELECT d.*, b.Blood_Bank_Name 
          FROM donation d 
          JOIN bank b ON d.bank_id = b.bank_id 
-         WHERE d.donor_id = ?`,
+         WHERE d.donor_id = ?
+         ORDER BY d.application_date DESC`,
         [donorId]
     );
-    console.log('Donation history rows:', rows.length);
     return rows;
 };
 
-// Create donation request
-const createDonationRequest = async (donorId, bankId) => {
+// Create donation request, with the donor's health answers
+const createDonationRequest = async (donorId, bankId, selfCheck) => {
     const [result] = await db.query(
-        'INSERT INTO donation (bank_id, donor_id) VALUES (?, ?)',
-        [bankId, donorId]
+        'INSERT INTO donation (bank_id, donor_id, self_check) VALUES (?, ?, ?)',
+        [bankId, donorId, JSON.stringify(selfCheck)]
     );
     return result.insertId;
 };

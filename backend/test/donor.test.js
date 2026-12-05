@@ -1,7 +1,7 @@
 // Donors can only act as themselves, and password changes need the current password.
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { db, start, client, createBank, createDonor, loginAs } = require('./helpers');
+const { db, start, client, createBank, createDonor, loginAs, SELF_CHECK_OK } = require('./helpers');
 
 before(start);
 
@@ -44,13 +44,13 @@ test('donation requests always belong to the logged-in donor', async () => {
     const asA = await loginAs('donor', a);
     const asB = await loginAs('donor', b);
 
-    assert.equal((await asA('POST', '/api/donor/donation-request', { bank_id: bank.id, donor_id: b.id })).status, 200);
+    assert.equal((await asA('POST', '/api/donor/donation-request', { bank_id: bank.id, donor_id: b.id, self_check: SELF_CHECK_OK })).status, 200);
     let [rows] = await db.query('SELECT donor_id FROM donation WHERE bank_id = ?', [bank.id]);
     assert.deepEqual(rows.map((r) => r.donor_id), [a.id], 'filed for A, not the B in the body');
 
-    assert.equal((await asA('POST', '/api/donor/donation-request', { bank_id: bank.id })).status, 400, 'already pending');
+    assert.equal((await asA('POST', '/api/donor/donation-request', { bank_id: bank.id, self_check: SELF_CHECK_OK })).status, 400, 'already pending');
 
-    await asB('POST', '/api/donor/donation-request', { bank_id: bank.id });
+    await asB('POST', '/api/donor/donation-request', { bank_id: bank.id, self_check: SELF_CHECK_OK });
     await asA('DELETE', `/api/donor/donation-request/${b.id}`);
     [rows] = await db.query('SELECT donor_id FROM donation WHERE bank_id = ?', [bank.id]);
     assert.deepEqual(rows.map((r) => r.donor_id), [b.id], "A's cancel only removed A's request");
