@@ -3,7 +3,8 @@ import axios from 'axios'
 const API = axios.create({
     // Every API address starts with /api. With VITE_API_URL empty the calls stay
     // on the same site: Vite proxies /api in dev, Express serves the build in prod
-    baseURL: import.meta.env.VITE_API_URL || '',
+    // (a trailing slash in VITE_API_URL is dropped so paths never become //api)
+    baseURL: (import.meta.env.VITE_API_URL || '').replace(/\/+$/, ''),
     withCredentials: true,
     headers: { 
         'Content-Type': 'application/json',
