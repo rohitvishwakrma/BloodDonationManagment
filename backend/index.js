@@ -1,6 +1,7 @@
 // Starts the API server (npm start). The app itself is set up in app.js.
 const app = require('./app');
 const { runMigrations } = require('./utils/migrate');
+const { startStockChecks } = require('./utils/stockAlerts');
 
 const PORT = process.env.PORT || 3000;
 
@@ -13,4 +14,6 @@ runMigrations()
             console.log(` Server running on http://localhost:${PORT}`);
             console.log(` API is ready for React frontend`);
         });
+        // Expired units out of stock, and low-stock / expiry emails to banks
+        startStockChecks();
     });

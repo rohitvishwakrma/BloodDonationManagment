@@ -8,11 +8,12 @@ const { loginLimiter } = require('../middleware/loginLimiter');
 const { getBankById, createBank, updateBank, updateBankStatus } = require('../models/bankModel');
 const { getPendingDonations, approveDonation, completeDonation, getDonationsByBank } = require('../models/donationModel');
 const { getBloodStockSummary } = require('../models/inventoryModel');
+const { getStock, expireUnits, useUnit, useUntrackedUnit, setLowStockUnits } = require('../models/stockModel');
 const { updateBankAdminPassword } = require('../models/bankAdminModel');
 const { getAllDonors } = require('../models/donorModel');
 const db = require('../config/db');
 const { validatePassword } = require('../utils/helpers');
-const { nextEligibleDate, checkScreening, toDateString, VITALS, CONFIRMS } = require('../utils/donorRules');
+const { nextEligibleDate, checkScreening, toDateString, VITALS, CONFIRMS, BLOOD_GROUPS } = require('../utils/donorRules');
 const notify = require('../utils/notify');
 
 // ============ BANK LOGIN API ============
@@ -66,6 +67,7 @@ router.get('/dashboard', isBankAdmin, async (req, res) => {
         
         const bank = await getBankById(req.user.bank_id);
         const pending = await getPendingDonations(req.user.bank_id);
+        await expireUnits(req.user.bank_id);
         const inventory = await getBloodStockSummary(req.user.bank_id);
         const donors = await getAllDonors();
         const donations = await getDonationsByBank(req.user.bank_id);
@@ -334,9 +336,63 @@ router.put('/profile/:bank_id', isBankAdmin, loginLimiter((req) => req.user.user
     }
 });
 
+// ============ BLOOD STOCK, UNIT BY UNIT ============
+router.get('/stock', isBankAdmin, async (req, res) => {
+    try {
+        res.json({ success: true, ...(await getStock(req.user.bank_id)) });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
+// A unit leaves stock: given to a patient, or thrown away
+const UNIT_ACTIONS = { issue: 'issued', discard: 'discarded' };
+router.post('/units/:id/:action', isBankAdmin, async (req, res) => {
+    try {
+        const status = UNIT_ACTIONS[req.params.action];
+        if (!status) return res.status(404).json({ success: false, message: 'Not found' });
+        if (!(await useUnit(req.user.bank_id, req.params.id, status))) {
+            return res.status(400).json({ success: false, message: 'This unit is not in your available stock' });
+        }
+        res.json({ success: true, message: `Unit ${status}` });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
+// Same, for stock recorded before units had expiry dates
+router.post('/stock/:group/untracked', isBankAdmin, async (req, res) => {
+    try {
+        if (!BLOOD_GROUPS.includes(req.params.group)) {
+            return res.status(400).json({ success: false, message: 'Unknown blood group' });
+        }
+        if (!(await useUntrackedUnit(req.user.bank_id, req.params.group))) {
+            return res.status(400).json({ success: false, message: `No ${req.params.group} units without an expiry date left` });
+        }
+        res.json({ success: true, message: 'Unit removed from stock' });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
+// Fewer units than this of a group counts as low
+router.put('/stock-settings', isBankAdmin, async (req, res) => {
+    try {
+        const units = Number(req.body.low_stock_units);
+        if (!Number.isInteger(units) || units < 0 || units > 100) {
+            return res.status(400).json({ success: false, message: 'Low-stock level must be a whole number from 0 to 100' });
+        }
+        await setLowStockUnits(req.user.bank_id, units);
+        res.json({ success: true, message: units ? `You will be warned when a group has fewer than ${units} units` : 'Low-stock warnings are off' });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
 // ============ GET INVENTORY API ============
 router.get('/inventory', isBankAdmin, async (req, res) => {
     try {
+        await expireUnits(req.user.bank_id);
         const inventory = await getBloodStockSummary(req.user.bank_id);
         res.json({ success: true, data: inventory });
     } catch (err) {

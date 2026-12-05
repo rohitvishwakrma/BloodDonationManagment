@@ -16,7 +16,17 @@ const COLUMNS = [
     // Why the bank turned the donor away, when status is 'deferred'
     { table: 'donation', column: 'deferral_reason', definition: 'VARCHAR(255) NULL' },
     // Whether the donor wants emails about urgent requests nearby
-    { table: 'donor', column: 'notify_urgent', definition: 'TINYINT(1) NOT NULL DEFAULT 1' }
+    { table: 'donor', column: 'notify_urgent', definition: 'TINYINT(1) NOT NULL DEFAULT 1' },
+    // Each donation_history row is one unit of blood: available, issued
+    // (given to a patient), discarded, or expired
+    { table: 'donation_history', column: 'status', definition: "VARCHAR(20) NOT NULL DEFAULT 'available'" },
+    { table: 'donation_history', column: 'used_at', definition: 'DATETIME NULL' },
+    // Set once the bank has been warned this unit expires soon
+    { table: 'donation_history', column: 'expiry_alerted', definition: 'TINYINT(1) NOT NULL DEFAULT 0' },
+    // Set once the bank has been warned this group is low; cleared when it recovers
+    { table: 'inventory', column: 'low_alerted', definition: 'TINYINT(1) NOT NULL DEFAULT 0' },
+    // Fewer units than this of a group counts as low
+    { table: 'bank', column: 'low_stock_units', definition: 'INT NOT NULL DEFAULT 3' }
 ];
 
 // Tables added after the first release. Keep in step with schema.sql.

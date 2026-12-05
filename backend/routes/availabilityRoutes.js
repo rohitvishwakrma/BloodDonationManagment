@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { serverError } = require('../utils/serverError');
 const { searchBloodAvailability } = require('../models/inventoryModel');
+const { expireUnits } = require('../models/stockModel');
 
 // ============ API ROUTES (For React) ============
 
@@ -18,6 +19,8 @@ router.post('/search', async (req, res) => {
             });
         }
         
+        // Never show expired blood, even between the scheduled stock checks
+        await expireUnits(null);
         const inventory = await searchBloodAvailability(state, district, blood_group);
         
         // Group by bank

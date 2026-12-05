@@ -284,7 +284,50 @@ const requestRejected = safely(async (request) => {
     });
 });
 
+// ---------- Blood stock ----------
+
+// low: [{ bloodgroup, quantity }], expiring: [{ blood_group, expiry_date }],
+// expired: [{ blood_group, count }]
+const stockAlert = safely(async (bankId, { low, expiring, expired, lowStockUnits }) => {
+    const [[bank]] = await db.query('SELECT Blood_Bank_Name, Person_Name, Email FROM bank WHERE bank_id = ?', [bankId]);
+    if (!bank) return;
+
+    const lines = [];
+    if (expired.length) {
+        const total = expired.reduce((n, e) => n + e.count, 0);
+        lines.push(`${total} unit${total === 1 ? '' : 's'} passed the expiry date and ${total === 1 ? 'was' : 'were'} taken out of your stock: ` +
+            expired.map((e) => `${e.blood_group} × ${e.count}`).join(', ') + '. Please discard them.');
+    }
+    if (expiring.length) {
+        const byDay = new Map();
+        for (const u of expiring) {
+            const day = longDate(u.expiry_date);
+            byDay.set(day, [...(byDay.get(day) || []), u.blood_group]);
+        }
+        lines.push(`${expiring.length} unit${expiring.length === 1 ? '' : 's'} expire soon: ` +
+            [...byDay].map(([day, groups]) => `${groups.join(', ')} on ${day}`).join('; ') + '. Use them first.');
+    }
+    if (low.length) {
+        lines.push(`Running low (fewer than ${lowStockUnits} units): ` +
+            low.map((l) => `${l.bloodgroup} (${l.quantity})`).join(', ') + '. Consider holding a donation drive.');
+    }
+
+    const subject = [
+        expired.length && 'units expired',
+        expiring.length && 'units expiring soon',
+        low.length && `low stock of ${low.map((l) => l.bloodgroup).join(', ')}`
+    ].filter(Boolean).join(', ');
+
+    send({
+        to: bank.Email, name: bank.Person_Name || bank.Blood_Bank_Name,
+        subject: `${bank.Blood_Bank_Name}: ${subject}`,
+        lines,
+        link: { label: 'Open blood stock', path: '/bank/dashboard' }
+    });
+});
+
 module.exports = {
+    stockAlert,
     bankDecided, campDecided,
     donationRequested, donationScheduled, donationCompleted, donationDeferred,
     requestReceived, requestApproved, requestRejected

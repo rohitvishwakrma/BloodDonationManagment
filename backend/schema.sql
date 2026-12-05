@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS bank (
     Bag_Type VARCHAR(200),
     TTI_Type VARCHAR(200),
     Action VARCHAR(20) DEFAULT 'pending',
+    low_stock_units INT NOT NULL DEFAULT 3,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -106,6 +107,9 @@ CREATE TABLE IF NOT EXISTS donation_history (
     blood_group VARCHAR(5),
     donation_date DATE,
     expiry_date DATE,
+    status VARCHAR(20) NOT NULL DEFAULT 'available',
+    used_at DATETIME NULL,
+    expiry_alerted TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (bank_id) REFERENCES bank(bank_id) ON DELETE CASCADE,
     FOREIGN KEY (donor_id) REFERENCES donor(id) ON DELETE CASCADE
@@ -117,6 +121,7 @@ CREATE TABLE IF NOT EXISTS inventory (
     bloodgroup VARCHAR(5),
     quantity INT DEFAULT 0,
     last_updated_date DATE,
+    low_alerted TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (bank_id) REFERENCES bank(bank_id) ON DELETE CASCADE,
     UNIQUE KEY unique_bank_blood (bank_id, bloodgroup)

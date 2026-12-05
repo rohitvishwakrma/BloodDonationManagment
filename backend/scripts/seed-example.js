@@ -83,6 +83,12 @@ const add = async () => {
             [bankIds[i % bankIds.length], donorId, group, 10 + i * 7, 10 + i * 7]
         );
         await db.query('UPDATE donor SET total_donation = total_donation + 1 WHERE id = ?', [donorId]);
+        // Each donation is one unit in the bank's stock
+        await db.query(
+            `INSERT INTO inventory (bank_id, bloodgroup, quantity, last_updated_date) VALUES (?, ?, 1, CURDATE())
+             ON DUPLICATE KEY UPDATE quantity = quantity + 1, last_updated_date = CURDATE()`,
+            [bankIds[i % bankIds.length], group]
+        );
     }
 
     console.log(`Added ${donors.length} donors, ${banks.length} banks, ${camps.length} camps, 4 donations.`);
