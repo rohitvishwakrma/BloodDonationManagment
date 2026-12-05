@@ -338,3 +338,32 @@ input:focus, select:focus, textarea:focus {
     font-weight: 600;
     letter-spacing: 0.02em;
 }
+
+/* ---------- Tables on phones ----------
+   index.css turns rows into cards; utils/tableLabels.js supplies the column
+   names. Tidy the cards and centre full-width messages ("No requests"). */
+@media (max-width: 768px) {
+    tbody tr {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        margin-bottom: 12px;
+    }
+    tbody td {
+        gap: 12px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        overflow-wrap: anywhere;
+    }
+    tbody tr td:last-child { border-bottom: none; }
+    td::before {
+        flex-shrink: 0;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+    td[colspan] { justify-content: center; text-align: center; }
+    td[colspan]::before { display: none; }
+    /* action buttons sit side by side instead of stacking full-width */
+    tbody td button { width: auto; margin-top: 0; }
+}

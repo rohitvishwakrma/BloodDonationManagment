@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { getBankDashboard, updateBank } from '../../services/api'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './BankProfile.css'
 

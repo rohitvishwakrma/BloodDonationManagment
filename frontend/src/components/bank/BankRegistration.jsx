@@ -79,31 +79,29 @@ const BankRegistration = () => {
 
   return (
     <div className="bank-reg-container">
-      {/* Step Indicator */}
-      <div className="bank-reg-step-indicator">
-        <div className="bank-reg-step">
-          <div className={`bank-reg-step-number ${step === 1 ? 'active' : ''}`}>1</div>
+      {/* Steps: click a step to move between the two parts of the form.
+          Going to step 2 checks the password first, like the Next button. */}
+      <div className="bank-reg-step-indicator" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={step === 1}
+          className="bank-reg-step"
+          onClick={() => setStep(1)}
+        >
+          <span className={`bank-reg-step-number ${step === 1 ? 'active' : ''}`}>1</span>
           <span className={`bank-reg-step-text ${step === 1 ? 'active' : ''}`}>Bank Information</span>
-        </div>
-        <div className="bank-reg-step">
-          <div className={`bank-reg-step-number ${step === 2 ? 'active' : ''}`}>2</div>
-          <span className={`bank-reg-step-text ${step === 2 ? 'active' : ''}`}>Donation Information</span>
-        </div>
-      </div>
-
-      {/* Navigation Tabs */}
-      <div className="bank-reg-nav">
-        <button 
-          onClick={() => setStep(1)} 
-          className={`bank-reg-nav-btn ${step === 1 ? 'active' : 'inactive'}`}
-        >
-          <i className="ri-bank-line"></i> Blood Bank Information
         </button>
-        <button 
+        <span className="bank-reg-step-line" aria-hidden="true"></span>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={step === 2}
+          className="bank-reg-step"
           onClick={goToStep2}
-          className={`bank-reg-nav-btn ${step === 2 ? 'active' : 'inactive'}`}
         >
-          <i className="ri-droplet-line"></i> Donation Information
+          <span className={`bank-reg-step-number ${step === 2 ? 'active' : ''}`}>2</span>
+          <span className={`bank-reg-step-text ${step === 2 ? 'active' : ''}`}>Donation Information</span>
         </button>
       </div>
 

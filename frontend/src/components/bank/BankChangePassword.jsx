@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/useAuth'
 import { changeBankPassword } from '../../services/api'
 import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './BankLogin.css'
