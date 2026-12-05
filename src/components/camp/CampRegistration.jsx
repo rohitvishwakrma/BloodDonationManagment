@@ -19,7 +19,7 @@ const CampRegistration = () => {
       alert('Camp registered successfully!')
       navigate('/')
     } catch (err) {
-      alert('Registration failed. Please try again.')
+      alert(err.response?.data?.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
     }

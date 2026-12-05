@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { useAuth } from '../../context/AuthContext'
 import { getBankDashboard, updateBank, approveDonation, completeDonation } from '../../services/api'
 import './BankDashboard.css'
 
 const BankDashboard = () => {
-  const { user } = useAuth()
   const [activeSection, setActiveSection] = useState('dashboard')
   const [bankData, setBankData] = useState({})
   const [donors, setDonors] = useState([])
@@ -13,10 +11,6 @@ const BankDashboard = () => {
   const [profile, setProfile] = useState({})
   const [selectedDate, setSelectedDate] = useState({})
   const [selectedTime, setSelectedTime] = useState({})
-
-  useEffect(() => {
-    fetchDashboard()
-  }, [])
 
   const fetchDashboard = async () => {
     try {
@@ -32,6 +26,13 @@ const BankDashboard = () => {
       console.error('Dashboard fetch error:', err)
     }
   }
+
+  useEffect(() => {
+    // Load once on open. State is only set after the request finishes, not
+    // synchronously in the effect, so the cascading-render warning does not apply.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchDashboard()
+  }, [])
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault()
@@ -51,14 +52,22 @@ const BankDashboard = () => {
       return
     }
     if (window.confirm('Approve this donation?')) {
-      await approveDonation(donationId, { donation_date: date, donation_time: time })
+      try {
+        await approveDonation(donationId, { donation_date: date, donation_time: time })
+      } catch (err) {
+        alert(err.response?.data?.message || 'Could not approve donation')
+      }
       fetchDashboard()
     }
   }
 
   const handleCompleteDonation = async (donationId, bankId, donorId) => {
     if (window.confirm('Complete this donation?')) {
-      await completeDonation(donationId, bankId, donorId)
+      try {
+        await completeDonation(donationId, bankId, donorId)
+      } catch (err) {
+        alert(err.response?.data?.message || 'Could not complete donation')
+      }
       fetchDashboard()
     }
   }
@@ -66,10 +75,8 @@ const BankDashboard = () => {
   const totalBloodUnits = () => {
     if (!inventory) return 0
     let total = 0
-    for (let key in inventory) {
-      if (inventory.hasOwnProperty(key)) {
-        total += Number(inventory[key]) || 0
-      }
+    for (const key of Object.keys(inventory)) {
+      total += Number(inventory[key]) || 0
     }
     return total
   }
