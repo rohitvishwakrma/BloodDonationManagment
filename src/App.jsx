@@ -35,6 +35,7 @@ import CampSearch from './components/camp/CampSearch'
 // Common Components
 import BloodAvailability from './components/common/BloodAvailability'
 import PrivateRoute from './components/common/PrivateRoute'
+import ScrollToTop from './components/common/ScrollToTop'
 
 // Site-wide look; last so it overrides the per-page styles above
 import './styles/theme.css'
@@ -43,6 +44,7 @@ function App() {
   return (
     <AuthProvider>
       <Router>
+        <ScrollToTop />
         <Header />
         <Routes>
           {/* Public Routes */}
