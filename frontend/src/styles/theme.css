@@ -1,0 +1,340 @@
+/*
+ * Site-wide look. Imported last (in App.jsx), so it overrides the older
+ * per-page styles where they disagree.
+ *
+ * Main idea: content sits in a centred column (--page-max wide) instead of
+ * stretching from edge to edge; backgrounds can still fill the window.
+ * The trick used throughout is
+ *     padding-inline: max(gutter, (100% - column width) / 2)
+ * which centres whatever is inside without changing the page's markup.
+ */
+:root {
+    --brand: #bf222b;
+    --brand-dark: #941a22;
+    --brand-soft: #fdecee;
+    --ink: #1f2933;
+    --muted: #5f6b7a;
+    --line: #e4e7ec;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --nav-bg: #1c2938;
+    --accent: #f9aa33;
+
+    --page-max: 1200px;
+    --gutter: clamp(16px, 4vw, 32px);
+    --nav-h: 64px;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+    --shadow: 0 4px 6px -2px rgba(16, 24, 40, 0.05), 0 12px 24px -4px rgba(16, 24, 40, 0.10);
+
+    --center-pad: max(var(--gutter), calc((100% - var(--page-max)) / 2));
+}
+
+/* ---------- Base ---------- */
+html { scroll-behavior: smooth; }
+
+body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding-top: var(--nav-h);
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea { font-family: inherit; }
+
+h1, h2, h3, h4 { letter-spacing: -0.01em; line-height: 1.25; }
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+#root { display: flex; flex-direction: column; min-height: calc(100vh - var(--nav-h)); }
+#root > .footer { margin-top: auto; }
+
+/* 100vw includes the scrollbar, which made pages slightly wider than the window */
+.admin-dashboard-container,
+.admin-login-page,
+.camp-reg-page { width: 100%; }
+
+/* ---------- Navbar ---------- */
+.navbar {
+    height: var(--nav-h);
+    padding: 0 max(var(--gutter), calc((100% - 1240px) / 2));
+    background: var(--nav-bg);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.12);
+    gap: 24px;
+}
+
+.logo { flex-shrink: 0; text-decoration: none; }
+.logo-img { height: 34px; width: 34px; }
+.logo-text { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; white-space: nowrap; }
+
+.desktop-menu { gap: 2px; min-width: 0; }
+/* index.css makes every button full-width on phones; not this one */
+.mobile-menu-btn { margin-left: auto; width: auto; margin-top: 0; }
+
+.dropdown-btn,
+.nav-link {
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 8px;
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dropdown-btn:hover,
+.nav-link:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+.dropdown-content { top: calc(100% + 8px); border-radius: 12px; }
+.dropdown-content a:hover { background: var(--brand-soft); color: var(--brand); }
+
+.user-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: 12px;
+    padding-left: 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    min-width: 0;
+}
+
+/* Long names and emails used to push the menu onto two lines */
+.welcome-text {
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.logout-btn {
+    white-space: nowrap;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    background: var(--brand);
+    box-shadow: none;
+}
+.logout-btn:hover { background: var(--brand-dark); transform: none; }
+
+@media (max-width: 1280px) {
+    .welcome-text { display: none; }
+}
+
+/* The closed mobile menu was parked off-screen but its shadow showed down
+   the left edge of every page; hide it properly */
+.mobile-menu {
+    top: var(--nav-h);
+    visibility: hidden;
+    box-shadow: none;
+}
+.mobile-menu.open {
+    visibility: visible;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+@media (min-width: 993px) {
+    .mobile-menu { display: none; }
+}
+@media (max-width: 768px) {
+    body { padding-top: var(--nav-h); }
+    .navbar { padding: 0 16px; }
+}
+
+/* ---------- Footer ---------- */
+.footer-container {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding-inline: var(--gutter);
+}
+
+/* ---------- Content pages: centred column ---------- */
+.about-page,
+.contact-page,
+.faqs-page,
+.camp-search-container,
+.blood-availability-container {
+    background: var(--bg);
+    padding: 48px var(--center-pad) 64px;
+    min-height: auto;
+}
+
+.blood-availability-container { gap: 32px; }
+.blood-availability-container > *,
+.camp-search-container > * { width: 100%; max-width: var(--page-max); }
+
+/* ---------- Sign-in and sign-up pages ---------- */
+.admin-login-page,
+.bank-login-page,
+.donor-login-container,
+.donor-signup-page,
+.camp-reg-page {
+    min-height: calc(100vh - var(--nav-h));
+    padding: 40px var(--gutter);
+    background:
+        radial-gradient(1200px 500px at 10% -10%, #fbe3e5 0%, transparent 60%),
+        radial-gradient(900px 500px at 110% 110%, #e9edf5 0%, transparent 60%),
+        var(--bg);
+}
+.admin-login-page::before,
+.admin-login-page::after { display: none; }
+
+
+
+/* Cards: compact enough to fit a laptop screen without scrolling */
+.admin-login-box,
+.donor-login-box,
+.bank-login-wrapper {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+}
+.admin-login-box { width: 420px; padding: 32px; }
+.donor-login-box { max-width: 420px; padding: 36px 32px; }
+/* DonorLogin.css styled the page wrapper as a card; undo that */
+.donor-login-container { width: 100%; max-width: none; border-radius: 0; box-shadow: none; overflow: visible; animation: none; }
+.admin-login-icon { font-size: 40px; margin-bottom: 8px; }
+.admin-login-box h2 { font-size: 24px; }
+.admin-login-header { margin-bottom: 24px; }
+.admin-login-input-group { margin-bottom: 16px; }
+.admin-login-footer { margin-top: 20px; padding-top: 16px; }
+
+.bank-login-wrapper { max-width: 960px; }
+.bank-login-form-side,
+.bank-login-info-side { padding: 40px; }
+
+.admin-login-box h2,
+.bank-login-form-side h2,
+.donor-login-title { color: var(--ink); }
+
+/* Inputs and main buttons, everywhere */
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"],
+input[type="number"], input[type="date"], input[type="url"], input[type="search"],
+select, textarea {
+    border-radius: var(--radius-sm);
+    border: 1px solid #d0d5dd;
+    background-color: #fff;
+    color: var(--ink);
+    font-size: 15px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(191, 34, 43, 0.15);
+    outline: none;
+}
+
+.admin-login-btn,
+.bank-login-btn,
+.donor-login-btn,
+.bank-reg-next-btn,
+.bank-reg-submit-btn {
+    border-radius: var(--radius-sm);
+    background: var(--brand);
+    box-shadow: none;
+    font-weight: 600;
+}
+.admin-login-btn:hover:not(:disabled),
+.bank-login-btn:hover:not(:disabled),
+.donor-login-btn:hover:not(:disabled),
+.bank-reg-next-btn:hover,
+.bank-reg-submit-btn:hover {
+    background: var(--brand-dark);
+    transform: none;
+    box-shadow: none;
+}
+
+/* ---------- Bank registration ---------- */
+.bank-reg-container {
+    max-width: 1080px;
+    width: calc(100% - 2 * var(--gutter));
+    margin: 40px auto 64px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+/* The red * used to drop onto its own line */
+.bank-reg-form-group label { display: block; }
+.bank-reg-form-group label > input,
+.bank-reg-form-group label > select,
+.bank-reg-form-group label > textarea { display: block; width: 100%; margin-top: 8px; }
+
+/* ---------- Dashboards ---------- */
+.admin-dashboard-container {
+    background: var(--bg);
+    min-height: auto;
+    padding: 32px var(--center-pad) 64px;
+}
+.admin-dashboard-box {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--line);
+}
+
+/* Tabs: brand colours instead of bright blue */
+.admin-nav-item {
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    box-shadow: none;
+}
+.admin-nav-item:hover { border-color: var(--brand); color: var(--brand); transform: none; }
+.admin-nav-item.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+    box-shadow: none;
+}
+.admin-details { background: var(--bg); border-radius: var(--radius); min-height: 0; }
+
+/* Bank and donor dashboards keep their sidebar; the main area gets a
+   centred column so cards don't stretch across wide screens */
+.bank-dashboard-container,
+.donor-dashboard-container {
+    background: var(--bg);
+    font-family: inherit;
+    min-height: calc(100vh - var(--nav-h));
+}
+.bank-sidebar,
+.donor-sidebar { background: var(--nav-bg); }
+/* Fixed sidebar starts under the navbar (on phones it stacks above the content instead) */
+@media (min-width: 769px) {
+    .bank-sidebar { top: var(--nav-h); height: calc(100vh - var(--nav-h)); }
+}
+.bank-content,
+.donor-content {
+    padding-top: 32px;
+    padding-bottom: 64px;
+    padding-inline: max(32px, calc((100% - 280px - 1100px) / 2));
+}
+@media (max-width: 992px) {
+    .bank-content,
+    .donor-content { padding-inline: var(--gutter); }
+}
+
+.bank-welcome,
+.bank-stat-card,
+.donor-card,
+.admin-stat-card {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--line);
+}
+
+/* Table headers: one flat colour, not a gradient per cell */
+.admin-table th,
+.bank-table th,
+.donor-table th {
+    background: var(--brand);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}

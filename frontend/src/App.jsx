@@ -36,6 +36,9 @@ import CampSearch from './components/camp/CampSearch'
 import BloodAvailability from './components/common/BloodAvailability'
 import PrivateRoute from './components/common/PrivateRoute'
 
+// Site-wide look; last so it overrides the per-page styles above
+import './styles/theme.css'
+
 function App() {
   return (
     <AuthProvider>
