@@ -12,6 +12,8 @@ import About from './pages/About'
 import FAQs from './pages/FAQs'
 import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 
 // Donor Components
 import DonorLogin from './components/donor/DonorLogin'
@@ -53,6 +55,8 @@ function App() {
           <Route path="/faqs" element={<FAQs />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/availability" element={<BloodAvailability />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Donor Routes */}
           <Route path="/donor/login" element={<DonorLogin />} />

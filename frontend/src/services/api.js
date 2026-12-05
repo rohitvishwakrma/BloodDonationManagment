@@ -26,6 +26,11 @@ export const logout = () => API.post('/api/logout')
 
 // ============ DONOR APIS ============
 export const donorLogin = (data) => API.post('/api/donor/login', data)
+
+// Forgot password, for donors and banks (type: 'donor' or 'bank')
+export const forgotPassword = (data) => API.post('/api/auth/forgot-password', data)
+export const checkResetLink = (token) => API.get(`/api/auth/reset-password/${token}`)
+export const resetPassword = (data) => API.post('/api/auth/reset-password', data)
 export const donorSignup = (data) => API.post('/api/donor/signup', data)
 export const getDonorDashboard = () => API.get('/api/donor/dashboard')
 export const updateDonor = (id, data) => API.put(`/api/donor/profile/${id}`, data)

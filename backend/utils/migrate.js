@@ -17,7 +17,23 @@ const COLUMNS = [
     { table: 'donation', column: 'deferral_reason', definition: 'VARCHAR(255) NULL' }
 ];
 
+// Tables added after the first release. Keep in step with schema.sql.
+const TABLES = [
+    // One-time links to set a new password. Only a hash of the token is kept.
+    `CREATE TABLE IF NOT EXISTS password_reset (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        account_type VARCHAR(10) NOT NULL,
+        account_id INT NOT NULL,
+        token_hash CHAR(64) NOT NULL UNIQUE,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY account (account_type, account_id)
+    )`
+];
+
 const runMigrations = async () => {
+    for (const sql of TABLES) await db.query(sql);
     for (const { table, column, definition } of COLUMNS) {
         const [rows] = await db.query(
             `SELECT 1 FROM information_schema.COLUMNS

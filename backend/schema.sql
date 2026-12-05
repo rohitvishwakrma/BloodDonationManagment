@@ -121,6 +121,18 @@ CREATE TABLE IF NOT EXISTS inventory (
     UNIQUE KEY unique_bank_blood (bank_id, bloodgroup)
 );
 
+-- One-time links to set a new password. Only a hash of the token is kept.
+CREATE TABLE IF NOT EXISTS password_reset (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    account_type VARCHAR(10) NOT NULL,
+    account_id INT NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY account (account_type, account_id)
+);
+
 -- Default admin (username: admin). Password hash from PRD.md.
 INSERT IGNORE INTO admin (username, email, password)
 VALUES ('admin', 'admin@bloodbank.com', '$2b$10$3STp60yATywyGznR3vOlUOeBWhbKSiU4SArBGnGAIi2gtY89tLWgW');

@@ -114,6 +114,13 @@ after(async () => {
     const like = `e2e-%-${tag}@example.invalid`;
     const [donors] = await db.query('SELECT id FROM donor WHERE email LIKE ?', [like]);
     const donorIds = donors.map((d) => d.id);
+    const [bankAdmins] = await db.query('SELECT id FROM bank_admin WHERE username LIKE ?', [like]);
+    if (donorIds.length) {
+        await db.query("DELETE FROM password_reset WHERE account_type = 'donor' AND account_id IN (?)", [donorIds]);
+    }
+    if (bankAdmins.length) {
+        await db.query("DELETE FROM password_reset WHERE account_type = 'bank' AND account_id IN (?)", [bankAdmins.map((a) => a.id)]);
+    }
     if (donorIds.length) {
         await db.query('DELETE FROM donation_history WHERE donor_id IN (?)', [donorIds]);
         await db.query('DELETE FROM donation WHERE donor_id IN (?)', [donorIds]);

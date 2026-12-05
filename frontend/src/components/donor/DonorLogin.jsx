@@ -60,6 +60,9 @@ const DonorLogin = () => {
           </button>
         </form>
         <p className="donor-login-signup-link">
+          <Link to="/forgot-password?type=donor">Forgot password?</Link>
+        </p>
+        <p className="donor-login-signup-link">
           Don't have an account? <Link to="/donor/signup">Sign up here</Link>
         </p>
         <p className="donor-login-home-link">

@@ -74,6 +74,9 @@ const BankLogin = () => {
           </form>
           
           <div className="bank-login-links">
+            <Link to="/forgot-password?type=bank">
+              <i className="fa-solid fa-key"></i> Forgot password?
+            </Link>
             <Link to="/bank/registration">
               <i className="fa-solid fa-building"></i> Register Here For New Blood Bank
             </Link>
