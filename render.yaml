@@ -1,14 +1,16 @@
-# Render Blueprint: one web service that builds the React frontend and serves
-# it from the Express backend (same site, so the default 'lax' cookie works).
+# Render Blueprint: the Express API only. The React frontend is deployed
+# separately on Vercel, so the login cookie crosses sites (COOKIE_SAMESITE=none)
+# and CORS_ORIGIN / FRONTEND_URL must be the Vercel address.
 # The database is an external MySQL; enter its details when Render asks.
 services:
   - type: web
-    name: blood-management
+    name: blood-management-api
     runtime: node
     plan: free
     branch: main
     autoDeploy: true
-    buildCommand: npm run build
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
@@ -20,6 +22,8 @@ services:
         generateValue: true
       - key: DB_SSL
         value: "true"
+      - key: COOKIE_SAMESITE
+        value: none
       # Asked for at deploy time (sync: false = you type the value in Render)
       - key: DB_HOST
         sync: false
