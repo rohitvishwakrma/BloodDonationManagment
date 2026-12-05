@@ -76,7 +76,7 @@ const searchBanksByLocation = async (state, district) => {
     console.log('Searching for - State:', state, 'District:', district);
     
     const [rows] = await db.query(
-        "SELECT * FROM bank WHERE state = ? AND district = ? AND Action = 'accepted'",
+        "SELECT *, Conatct_No AS Contact_No FROM bank WHERE state = ? AND district = ? AND Action = 'accepted'",
         [state, district]
     );
     
