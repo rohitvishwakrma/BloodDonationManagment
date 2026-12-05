@@ -52,6 +52,7 @@ const Navbar = () => {
         </div>
 
         <Link to="/availability" className="nav-link"><i className="ri-search-line"></i> Search Blood</Link>
+        <Link to="/urgent" className="nav-link"><i className="ri-alarm-warning-line"></i> Urgent Requests</Link>
 
         <div className="dropdown">
           <button className="dropdown-btn" onClick={() => toggleDropdown('donate')}>
@@ -104,6 +105,7 @@ const Navbar = () => {
         <Link to="/faqs" onClick={() => setMobileOpen(false)}><i className="ri-question-answer-line"></i> FAQs</Link>
         <Link to="/contact" onClick={() => setMobileOpen(false)}><i className="ri-mail-line"></i> Contact</Link>
         <Link to="/availability" onClick={() => setMobileOpen(false)}><i className="ri-search-line"></i> Blood Availability</Link>
+        <Link to="/urgent" onClick={() => setMobileOpen(false)}><i className="ri-alarm-warning-line"></i> Urgent Requests</Link>
         <Link to="/camp/search" onClick={() => setMobileOpen(false)}><i className="ri-search-line"></i> Search Camp</Link>
         <Link to="/donor/login" onClick={() => setMobileOpen(false)}><i className="ri-user-line"></i> Donor Login</Link>
         <Link to="/bank/login" onClick={() => setMobileOpen(false)}><i className="ri-login-box-line"></i> Bank Login</Link>

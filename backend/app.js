@@ -21,6 +21,7 @@ const bankRoutes = require('./routes/bankRoutes');
 const campRoutes = require('./routes/campRoutes');
 const availabilityRoutes = require('./routes/availabilityRoutes');
 const authRoutes = require('./routes/authRoutes');
+const requestRoutes = require('./routes/requestRoutes');
 
 const isProd = process.env.NODE_ENV === 'production';
 if (isProd && !process.env.SESSION_SECRET) {
@@ -98,6 +99,7 @@ app.use('/api/donor', donorRoutes);
 app.use('/api/bank', bankRoutes);
 app.use('/api/camp', campRoutes);
 app.use('/api/availability', availabilityRoutes);
+app.use('/api/requests', requestRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

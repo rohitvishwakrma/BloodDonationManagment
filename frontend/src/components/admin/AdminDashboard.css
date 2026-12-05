@@ -325,3 +325,9 @@
         font-size: 10px;
     }
 }
+/* Extra detail under a blood request's hospital or status */
+.admin-request-note {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #777;
+}

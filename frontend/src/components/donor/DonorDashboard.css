@@ -437,3 +437,25 @@
         font-size: 11px;
     }
 }
+/* Urgent request alerts, under the profile form */
+.donor-alerts-form {
+    margin-top: 24px;
+}
+
+.donor-alerts-note {
+    color: #666;
+    font-size: 14px;
+    margin: -8px 0 16px;
+}
+
+.donor-profile-form .donor-alerts-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.donor-profile-form .donor-alerts-check input {
+    width: auto;
+    margin: 0;
+}

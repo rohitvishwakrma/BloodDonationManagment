@@ -8,8 +8,13 @@ const getDonorByEmail = async (email) => {
 
 // Get donor by ID
 const getDonorById = async (id) => {
-    const [rows] = await db.query('SELECT id, name, email, bloodgroup, gender, phone, address, aadhar, total_donation FROM donor WHERE id = ?', [id]);
+    const [rows] = await db.query('SELECT id, name, email, bloodgroup, gender, phone, address, pin, aadhar, total_donation, notify_urgent FROM donor WHERE id = ?', [id]);
     return rows[0];
+};
+
+// Pincode and whether to email about urgent requests nearby
+const updateDonorAlerts = async (id, { pin, notifyUrgent }) => {
+    await db.query('UPDATE donor SET pin = ?, notify_urgent = ? WHERE id = ?', [pin, notifyUrgent ? 1 : 0, id]);
 };
 
 // Get all donors
@@ -87,6 +92,7 @@ const searchBanksByLocation = async (state, district) => {
 module.exports = {
     getDonorByEmail,
     getDonorById,
+    updateDonorAlerts,
     getAllDonors,
     createDonor,
     updateDonor,

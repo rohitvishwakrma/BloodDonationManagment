@@ -24,6 +24,8 @@ const API_ROUTES = [
     ['DELETE', '/api/donor/donation-request/1'], ['GET', '/api/donor/donation-history'], ['GET', '/api/donor/banks'],
     ['POST', '/api/donor/logout'],
     ['POST', '/api/camp/register'], ['POST', '/api/camp/search'], ['GET', '/api/camp/camps'], ['GET', '/api/camp/accepted-camps'],
+    ['POST', '/api/requests'], ['GET', '/api/requests'], ['PUT', '/api/donor/alerts'],
+    ['GET', '/api/admin/requests'], ['POST', '/api/admin/requests/1/approve'], ['POST', '/api/admin/requests/1/reject'], ['POST', '/api/admin/requests/1/close'],
     ['POST', '/api/availability/search'], ['GET', '/api/availability/blood-groups'],
     ['GET', '/api/availability/states'], ['GET', '/api/availability/districts/Kerala']
 ];

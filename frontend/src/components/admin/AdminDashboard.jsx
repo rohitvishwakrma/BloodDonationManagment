@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/useAuth'
-import { getAdminDashboard, acceptBank, rejectBank, acceptCamp, rejectCamp, resetBankPassword } from '../../services/api'
+import {
+  getAdminDashboard, acceptBank, rejectBank, acceptCamp, rejectCamp, resetBankPassword,
+  getAdminRequests, approveRequest, rejectRequest, closeRequest
+} from '../../services/api'
 import { showBankCredentials } from '../../utils/bankCredentials'
 import AddAdmin from './AddAdmin'
 import './AdminDashboard.css'
@@ -18,6 +21,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('banks')
   const [banks, setBanks] = useState([])
   const [camps, setCamps] = useState([])
+  const [requests, setRequests] = useState([])
   const [stats, setStats] = useState({})
   const [loading, setLoading] = useState(true)
 
@@ -28,7 +32,8 @@ const AdminDashboard = () => {
   const fetchDashboard = async () => {
     setLoading(true)
     try {
-      const res = await getAdminDashboard()
+      const [res, requestRes] = await Promise.all([getAdminDashboard(), getAdminRequests()])
+      setRequests(requestRes.data.requests || [])
       const dashboardData = res.data.data || res.data
       setBanks(dashboardData.banks || [])
       setCamps(dashboardData.camps || [])
@@ -83,6 +88,26 @@ const AdminDashboard = () => {
       fetchDashboard()
     }
   }
+
+  // approve, reject or close an urgent blood request
+  const handleRequest = async (request, action) => {
+    const questions = {
+      approve: `Approve this request for ${request.blood_group} blood? It will be shown on the website and emailed to matching donors near ${request.district}.`,
+      reject: 'Reject this request? The person who posted it will be told.',
+      close: 'Close this request? It will no longer be shown.'
+    }
+    if (!window.confirm(questions[action])) return
+    const call = { approve: approveRequest, reject: rejectRequest, close: closeRequest }[action]
+    try {
+      const res = await call(request.id)
+      if (action === 'approve') window.alert(res.data.message)
+    } catch (err) {
+      window.alert(err.response?.data?.message || 'Could not update the request')
+    }
+    fetchDashboard()
+  }
+
+  const pendingRequests = requests.filter(r => r.status === 'pending')
 
   const pendingBanks = banks.filter(b => 
     b.Action === 'N/A' || b.Action === 'pending' || b.action === 'pending'
@@ -152,6 +177,12 @@ const AdminDashboard = () => {
             className={`admin-nav-item ${activeTab === 'camps' ? 'active' : ''}`}
           >
             <i className="ri-tent-line"></i> Camp Applications ({pendingCamps.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('requests')}
+            className={`admin-nav-item ${activeTab === 'requests' ? 'active' : ''}`}
+          >
+            <i className="ri-alarm-warning-line"></i> Blood Requests ({pendingRequests.length})
           </button>
           <button
             onClick={() => setActiveTab('addAdmin')}
@@ -254,6 +285,67 @@ const AdminDashboard = () => {
           )}
 
           {activeTab === 'addAdmin' && <AddAdmin />}
+
+          {activeTab === 'requests' && (
+            <>
+              {requests.length === 0 ? (
+                <div className="admin-empty-state">
+                  <i className="ri-checkbox-circle-line"></i>
+                  <p>No blood requests yet</p>
+                </div>
+              ) : (
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Blood Group</th>
+                      <th>Units</th>
+                      <th>Needed By</th>
+                      <th>Hospital</th>
+                      <th>Patient</th>
+                      <th>Contact</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {requests.map((r) => (
+                      <tr key={r.id}>
+                        <td><strong>{r.blood_group}</strong></td>
+                        <td>{r.units}</td>
+                        <td>{new Date(`${String(r.needed_by).slice(0, 10)}T00:00:00`).toDateString()}</td>
+                        <td>{r.hospital}, {r.district} ({r.pin}){r.note && <div className="admin-request-note">{r.note}</div>}</td>
+                        <td>{r.patient_name}</td>
+                        <td>{r.contact_name}<br />{r.contact_phone}<br />{r.contact_email}</td>
+                        <td>
+                          {r.status}
+                          {r.status !== 'pending' && r.status !== 'rejected' && <div className="admin-request-note">{r.donors_notified} donors emailed</div>}
+                        </td>
+                        <td>
+                          <div className="admin-button-container">
+                            {r.status === 'pending' && (
+                              <>
+                                <button onClick={() => handleRequest(r, 'approve')} className="admin-accept-btn">
+                                  <i className="ri-check-line"></i> Approve
+                                </button>
+                                <button onClick={() => handleRequest(r, 'reject')} className="admin-reject-btn">
+                                  <i className="ri-close-line"></i> Reject
+                                </button>
+                              </>
+                            )}
+                            {r.status === 'open' && (
+                              <button onClick={() => handleRequest(r, 'close')} className="admin-reset-btn">
+                                <i className="ri-archive-line"></i> Close
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </>
+          )}
 
           {activeTab === 'camps' && (
             <>

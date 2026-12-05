@@ -8,6 +8,7 @@ const { loginLimiter } = require('../middleware/loginLimiter');
 const { validatePassword } = require('../utils/helpers');
 const { 
     getDonorById, 
+    updateDonorAlerts,
     updateDonor, 
     getDonationHistory, 
     createDonationRequest, 
@@ -99,6 +100,28 @@ router.get('/dashboard', isDonor, async (req, res) => {
         });
     } catch (err) {
         console.error('Dashboard error:', err);
+        serverError(res, err);
+    }
+});
+
+// ============ URGENT REQUEST ALERTS ============
+// The donor's pincode (to find requests nearby) and whether to email them
+router.put('/alerts', isDonor, async (req, res) => {
+    try {
+        const pin = typeof req.body.pin === 'string' ? req.body.pin.trim() : '';
+        const notifyUrgent = req.body.notify_urgent === true;
+        if (pin && !/^[1-9]\d{5}$/.test(pin)) {
+            return res.status(400).json({ success: false, message: 'Please enter a valid 6-digit pincode' });
+        }
+        if (notifyUrgent && !pin) {
+            return res.status(400).json({ success: false, message: 'Add your pincode so we can tell you about requests near you' });
+        }
+        await updateDonorAlerts(req.user.id, { pin: pin || null, notifyUrgent });
+        res.json({
+            success: true,
+            message: notifyUrgent ? 'You will get emails about urgent requests near you' : 'You will not get emails about urgent requests'
+        });
+    } catch (err) {
         serverError(res, err);
     }
 });

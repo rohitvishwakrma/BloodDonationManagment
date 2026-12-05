@@ -195,7 +195,97 @@ const donationDeferred = safely(async (donationId) => {
     });
 });
 
+// ---------- Urgent blood requests ----------
+
+const requestSummary = (r) => `${r.units} unit${r.units === 1 ? '' : 's'} of ${r.blood_group} blood at ${r.hospital}, ${r.district}, needed by ${longDate(r.needed_by)}`;
+
+// Someone posted a request: tell them it's waiting, and tell the admins
+const requestReceived = safely(async (request) => {
+    send({
+        to: request.contact_email, name: request.contact_name,
+        subject: `We received your request for ${request.blood_group} blood`,
+        lines: [
+            `We received your request: ${requestSummary(request)}.`,
+            'An admin checks every request before it is shown on the website and sent to donors. ' +
+            "We'll email you as soon as that happens. If the need is immediate, please also contact nearby blood banks directly."
+        ],
+        link: { label: 'Search blood stock at banks', path: '/availability' }
+    });
+    const [admins] = await db.query('SELECT username, email FROM admin WHERE email IS NOT NULL');
+    for (const admin of admins) {
+        send({
+            to: admin.email, name: admin.username,
+            subject: `Urgent request waiting for approval: ${request.blood_group} in ${request.district}`,
+            lines: [
+                `A new request is waiting for approval: ${requestSummary(request)}.`,
+                `Posted by ${request.contact_name}, ${request.contact_phone}.`
+            ],
+            link: { label: 'Review it', path: '/admin/dashboard' }
+        });
+    }
+});
+
+// The admin approved it: email matching donors one after another, in the
+// background, then tell the requester how many were told.
+const requestApproved = (request, donors) => {
+    const contact = `${request.contact_name}, ${request.contact_phone}`;
+    (async () => {
+        for (const donor of donors) {
+            const name = escapeHtml(donor.name);
+            await sendMail({
+                to: donor.email,
+                subject: `Urgent: ${request.blood_group} blood needed in ${request.district}`,
+                text: [
+                    `Hello ${donor.name},`, '',
+                    `A patient near you needs blood: ${requestSummary(request)}.`,
+                    `Your blood group (${donor.bloodgroup}) can help.`,
+                    ...(request.note ? [`Note: ${request.note}`] : []),
+                    `If you can donate, please call ${contact}.`, '',
+                    `See all urgent requests: ${frontendUrl()}/urgent`, '',
+                    "You get these emails because you're a registered donor nearby. " +
+                    'To stop them, untick "Email me about urgent requests" in your donor profile.',
+                    '', '— Blood Bank Management'
+                ].join('\n'),
+                html:
+                    `<p>Hello ${name},</p>` +
+                    `<p><strong>A patient near you needs blood:</strong> ${escapeHtml(requestSummary(request))}.</p>` +
+                    `<p>Your blood group (${escapeHtml(donor.bloodgroup)}) can help.</p>` +
+                    (request.note ? `<p>Note: ${escapeHtml(request.note)}</p>` : '') +
+                    `<p>If you can donate, please call <strong>${escapeHtml(contact)}</strong>.</p>` +
+                    `<p><a href="${escapeHtml(frontendUrl())}/urgent" style="display:inline-block;background:#BF222B;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none">See all urgent requests</a></p>` +
+                    '<p style="color:#888;font-size:12px">You get these emails because you\'re a registered donor nearby. ' +
+                    'To stop them, untick "Email me about urgent requests" in your donor profile.</p>'
+            });
+        }
+    })().catch((err) => console.error('Urgent request emails failed:', err.message));
+
+    send({
+        to: request.contact_email, name: request.contact_name,
+        subject: `Your request for ${request.blood_group} blood is live`,
+        lines: [
+            `Your request is approved and now shown on the website: ${requestSummary(request)}.`,
+            donors.length
+                ? `We emailed ${donors.length} registered donor${donors.length === 1 ? '' : 's'} nearby whose blood group can help. They will call you on ${request.contact_phone} if they can donate.`
+                : `We found no registered donors nearby to email right now, but donors visiting the website will see it. Please also contact nearby blood banks.`
+        ],
+        link: { label: 'See urgent requests', path: '/urgent' }
+    });
+};
+
+const requestRejected = safely(async (request) => {
+    send({
+        to: request.contact_email, name: request.contact_name,
+        subject: `Your request for ${request.blood_group} blood was not approved`,
+        lines: [
+            `The admin did not approve your request: ${requestSummary(request)}.`,
+            'If you still need blood, please contact nearby blood banks, or contact us.'
+        ],
+        link: { label: 'Search blood stock at banks', path: '/availability' }
+    });
+});
+
 module.exports = {
     bankDecided, campDecided,
-    donationRequested, donationScheduled, donationCompleted, donationDeferred
+    donationRequested, donationScheduled, donationCompleted, donationDeferred,
+    requestReceived, requestApproved, requestRejected
 };

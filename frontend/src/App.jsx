@@ -12,6 +12,7 @@ import About from './pages/About'
 import FAQs from './pages/FAQs'
 import Contact from './pages/Contact'
 import NotFound from './pages/NotFound'
+import UrgentRequests from './pages/UrgentRequests'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 
@@ -55,6 +56,7 @@ function App() {
           <Route path="/faqs" element={<FAQs />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/availability" element={<BloodAvailability />} />
+          <Route path="/urgent" element={<UrgentRequests />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 

@@ -77,10 +77,10 @@ const createBank = async (name, { password = 'Bank1234', accepted = true, phone 
 
 // A valid sign-up form for a new donor. Each one gets its own Aadhaar number.
 let aadharCount = 0;
-const donorForm = (name, { password = 'Donor1234', gender = 'male' } = {}) => ({
-    name: `E2E ${name}`, age: 30, gender, bloodgroup: 'O+', email: mail(name),
+const donorForm = (name, { password = 'Donor1234', gender = 'male', bloodgroup = 'O+', pin = '462001' } = {}) => ({
+    name: `E2E ${name}`, age: 30, gender, bloodgroup, email: mail(name),
     aadhar: `9${(tag.slice(-8) + String(aadharCount++).padStart(3, '0')).slice(-11)}`,
-    father_name: 'E2E Father', phone: '9999999999', address: 'Test address', pin: '462001',
+    father_name: 'E2E Father', phone: '9999999999', address: 'Test address', pin,
     password, re_password: password
 });
 
@@ -130,6 +130,7 @@ after(async () => {
         await db.query('DELETE FROM donation WHERE donor_id IN (?)', [donorIds]);
         await db.query('DELETE FROM donor WHERE id IN (?)', [donorIds]);
     }
+    await db.query('DELETE FROM blood_request WHERE contact_email LIKE ?', [like]);
     await db.query('DELETE FROM bank WHERE Email LIKE ?', [like]);
     await db.query('DELETE FROM bank_admin WHERE username LIKE ?', [like]);
     await db.query('DELETE FROM admin WHERE email LIKE ?', [like]);

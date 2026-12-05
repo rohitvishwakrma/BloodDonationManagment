@@ -14,7 +14,9 @@ const COLUMNS = [
     // The bank's readings before the donation
     { table: 'donation', column: 'screening', definition: 'JSON NULL' },
     // Why the bank turned the donor away, when status is 'deferred'
-    { table: 'donation', column: 'deferral_reason', definition: 'VARCHAR(255) NULL' }
+    { table: 'donation', column: 'deferral_reason', definition: 'VARCHAR(255) NULL' },
+    // Whether the donor wants emails about urgent requests nearby
+    { table: 'donor', column: 'notify_urgent', definition: 'TINYINT(1) NOT NULL DEFAULT 1' }
 ];
 
 // Tables added after the first release. Keep in step with schema.sql.
@@ -29,6 +31,27 @@ const TABLES = [
         used_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         KEY account (account_type, account_id)
+    )`,
+    // Urgent requests for blood, posted by patients' families or hospitals.
+    // pending -> open (admin approved, donors emailed) -> closed; or rejected.
+    `CREATE TABLE IF NOT EXISTS blood_request (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        patient_name VARCHAR(100) NOT NULL,
+        blood_group VARCHAR(5) NOT NULL,
+        units INT NOT NULL,
+        hospital VARCHAR(200) NOT NULL,
+        state VARCHAR(50) NOT NULL,
+        district VARCHAR(50) NOT NULL,
+        pin VARCHAR(10) NOT NULL,
+        contact_name VARCHAR(100) NOT NULL,
+        contact_phone VARCHAR(15) NOT NULL,
+        contact_email VARCHAR(100) NOT NULL,
+        needed_by DATE NOT NULL,
+        note VARCHAR(500) NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending',
+        donors_notified INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY status_needed (status, needed_by)
     )`
 ];
 

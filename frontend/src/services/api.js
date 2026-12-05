@@ -64,6 +64,15 @@ export const rejectCamp = (campId) => API.post(`/api/admin/rejectCamp/${campId}`
 export const getAllBanksAdmin = () => API.get('/api/admin/banks')
 export const getAllCampsAdmin = () => API.get('/api/admin/camps')
 
+// Urgent blood requests
+export const getBloodRequests = () => API.get('/api/requests')
+export const postBloodRequest = (data) => API.post('/api/requests', data)
+export const getAdminRequests = () => API.get('/api/admin/requests')
+export const approveRequest = (id) => API.post(`/api/admin/requests/${id}/approve`)
+export const rejectRequest = (id) => API.post(`/api/admin/requests/${id}/reject`)
+export const closeRequest = (id) => API.post(`/api/admin/requests/${id}/close`)
+export const updateDonorAlerts = (data) => API.put('/api/donor/alerts', data)
+
 // ============ CAMP APIS ============
 export const campRegister = (data) => API.post('/api/camp/register', data)
 export const searchCamps = (data) => API.post('/api/camp/search', data)

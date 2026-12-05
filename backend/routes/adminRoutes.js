@@ -12,6 +12,9 @@ const { initializeInventory } = require('../models/inventoryModel');
 const db = require('../config/db');
 const { ensureBankLogin, resetBankPassword } = require('../models/bankAdminModel');
 const notify = require('../utils/notify');
+const {
+    getRequest, listAllRequests, setRequestStatus, matchingDonors, setDonorsNotified
+} = require('../models/requestModel');
 
 // A bank's or camp's current status (pending, accepted, rejected), or null if
 // it doesn't exist. Used to email only when the status actually changes.
@@ -182,6 +185,64 @@ router.post('/rejectCamp/:camp_id', isAdmin, async (req, res) => {
         res.json({ success: true, message: 'Camp rejected successfully' });
     } catch (err) {
         console.error('Reject camp error:', err);
+        serverError(res, err);
+    }
+});
+
+// ============ URGENT BLOOD REQUESTS ============
+router.get('/requests', isAdmin, async (req, res) => {
+    try {
+        res.json({ success: true, requests: await listAllRequests() });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
+// Shows the request on the website and emails matching donors nearby
+router.post('/requests/:id/approve', isAdmin, async (req, res) => {
+    try {
+        const request = await getRequest(req.params.id);
+        if (!request) return res.status(404).json({ success: false, message: 'Request not found' });
+        if (!(await setRequestStatus(request.id, ['pending'], 'open'))) {
+            return res.status(400).json({ success: false, message: `This request is already ${request.status}` });
+        }
+        const donors = await matchingDonors(request);
+        await setDonorsNotified(request.id, donors.length);
+        notify.requestApproved(request, donors);
+        res.json({
+            success: true,
+            donorsNotified: donors.length,
+            message: `Request approved. ${donors.length} matching donor${donors.length === 1 ? '' : 's'} nearby will be emailed.`
+        });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
+router.post('/requests/:id/reject', isAdmin, async (req, res) => {
+    try {
+        const request = await getRequest(req.params.id);
+        if (!request) return res.status(404).json({ success: false, message: 'Request not found' });
+        if (!(await setRequestStatus(request.id, ['pending'], 'rejected'))) {
+            return res.status(400).json({ success: false, message: `This request is already ${request.status}` });
+        }
+        await notify.requestRejected(request);
+        res.json({ success: true, message: 'Request rejected' });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
+// The need was met (or no longer applies): stop showing it
+router.post('/requests/:id/close', isAdmin, async (req, res) => {
+    try {
+        const request = await getRequest(req.params.id);
+        if (!request) return res.status(404).json({ success: false, message: 'Request not found' });
+        if (!(await setRequestStatus(request.id, ['open'], 'closed'))) {
+            return res.status(400).json({ success: false, message: `Only open requests can be closed; this one is ${request.status}` });
+        }
+        res.json({ success: true, message: 'Request closed' });
+    } catch (err) {
         serverError(res, err);
     }
 });

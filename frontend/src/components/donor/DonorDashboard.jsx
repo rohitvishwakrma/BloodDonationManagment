@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../context/useAuth'
-import { getDonorDashboard, updateDonor, searchBanksByLocation, donateRequest, dropRequest } from '../../services/api'
+import { getDonorDashboard, updateDonor, updateDonorAlerts, searchBanksByLocation, donateRequest, dropRequest } from '../../services/api'
 import Dialog from '../common/Dialog'
 import './DonorDashboard.css'
 
@@ -29,6 +29,7 @@ const DonorDashboard = () => {
   const [answers, setAnswers] = useState({})
   const [askError, setAskError] = useState('')
   const [sending, setSending] = useState(false)
+  const [alerts, setAlerts] = useState({ pin: '', notify_urgent: true })
 
   useEffect(() => {
     fetchDashboard()
@@ -51,6 +52,8 @@ const DonorDashboard = () => {
         setBanks(responseData.banks || [])
         setProfile(responseData.user || {})
         setNextEligible(responseData.nextEligibleDate || null)
+        const user = responseData.user || {}
+        setAlerts({ pin: user.pin || '', notify_urgent: Boolean(user.notify_urgent) })
     } catch (err) {
         console.error('Dashboard error:', err)
     }
@@ -64,6 +67,16 @@ const DonorDashboard = () => {
       fetchDashboard()
     } catch (err) {
       alert(err.response?.data?.message || 'Update failed')
+    }
+  }
+
+  const handleSaveAlerts = async (e) => {
+    e.preventDefault()
+    try {
+      const res = await updateDonorAlerts({ pin: alerts.pin.trim(), notify_urgent: alerts.notify_urgent })
+      alert(res.data.message)
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not save alerts')
     }
   }
 
@@ -350,6 +363,27 @@ const DonorDashboard = () => {
               </label>
               <button type="submit" className="donor-update-btn">
                 Update Profile
+              </button>
+            </form>
+
+            <form onSubmit={handleSaveAlerts} className="donor-profile-form donor-alerts-form">
+              <h3>Urgent Request Alerts</h3>
+              <p className="donor-alerts-note">
+                When a patient near you needs blood your group can give, we can email you.
+                &quot;Near you&quot; means the same area as your pincode.
+              </p>
+              <label>
+                Pincode
+                <input type="text" inputMode="numeric" maxLength="6" pattern="[1-9][0-9]{5}" title="6-digit pincode"
+                  value={alerts.pin} onChange={(e) => setAlerts({ ...alerts, pin: e.target.value })} />
+              </label>
+              <label className="donor-alerts-check">
+                <input type="checkbox" checked={alerts.notify_urgent}
+                  onChange={(e) => setAlerts({ ...alerts, notify_urgent: e.target.checked })} />
+                Email me about urgent requests
+              </label>
+              <button type="submit" className="donor-update-btn">
+                Save Alerts
               </button>
             </form>
           </section>

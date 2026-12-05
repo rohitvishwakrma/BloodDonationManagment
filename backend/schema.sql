@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS donor (
     aadhar VARCHAR(12) UNIQUE,
     father_name VARCHAR(100),
     total_donation INT DEFAULT 0,
+    notify_urgent TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -131,6 +132,28 @@ CREATE TABLE IF NOT EXISTS password_reset (
     used_at DATETIME NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     KEY account (account_type, account_id)
+);
+
+-- Urgent requests for blood, posted by patients' families or hospitals.
+-- pending -> open (admin approved, donors emailed) -> closed; or rejected.
+CREATE TABLE IF NOT EXISTS blood_request (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    patient_name VARCHAR(100) NOT NULL,
+    blood_group VARCHAR(5) NOT NULL,
+    units INT NOT NULL,
+    hospital VARCHAR(200) NOT NULL,
+    state VARCHAR(50) NOT NULL,
+    district VARCHAR(50) NOT NULL,
+    pin VARCHAR(10) NOT NULL,
+    contact_name VARCHAR(100) NOT NULL,
+    contact_phone VARCHAR(15) NOT NULL,
+    contact_email VARCHAR(100) NOT NULL,
+    needed_by DATE NOT NULL,
+    note VARCHAR(500) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    donors_notified INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY status_needed (status, needed_by)
 );
 
 -- Default admin (username: admin). Password hash from PRD.md.
