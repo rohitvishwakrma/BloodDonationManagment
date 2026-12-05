@@ -22,38 +22,6 @@
 }
 
 /* Navigation Tabs */
-.bank-reg-nav {
-    display: flex;
-    gap: 15px;
-    margin-bottom: 30px;
-    border-bottom: 2px solid #e0e0e0;
-    padding-bottom: 15px;
-}
-
-.bank-reg-nav-btn {
-    padding: 12px 30px;
-    border: none;
-    border-radius: 30px;
-    cursor: pointer;
-    font-size: 16px;
-    font-weight: 600;
-    transition: all 0.3s ease;
-    color: white;
-}
-
-.bank-reg-nav-btn.active {
-    background: linear-gradient(135deg, #BF222B 0%, #8b1a1a 100%);
-    box-shadow: 0 4px 15px rgba(191, 34, 43, 0.3);
-}
-
-.bank-reg-nav-btn.inactive {
-    background: #ccc;
-}
-
-.bank-reg-nav-btn:hover {
-    transform: translateY(-2px);
-}
-
 /* Form Styles */
 .bank-reg-form {
     display: flex;
@@ -195,17 +163,37 @@
 .bank-reg-step-indicator {
     display: flex;
     justify-content: center;
-    gap: 30px;
-    margin-bottom: 30px;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid #e4e7ec;
 }
 
+/* Each step is a button you can click */
 .bank-reg-step {
     display: flex;
     align-items: center;
     gap: 10px;
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font: inherit;
+    width: auto;
+    margin: 0;
+}
+.bank-reg-step:hover .bank-reg-step-text { color: #BF222B; }
+
+.bank-reg-step-line {
+    width: 48px;
+    height: 2px;
+    background: #e4e7ec;
 }
 
 .bank-reg-step-number {
+    flex-shrink: 0;
     width: 35px;
     height: 35px;
     border-radius: 50%;
@@ -238,15 +226,8 @@
         margin: 15px;
     }
     
-    .bank-reg-nav {
-        flex-direction: column;
-        gap: 10px;
-    }
-    
-    .bank-reg-nav-btn {
-        width: 100%;
-        text-align: center;
-    }
+    .bank-reg-step-text { font-size: 13px; }
+    .bank-reg-step-line { width: 20px; }
     
     .bank-reg-form-group {
         grid-template-columns: 1fr;
