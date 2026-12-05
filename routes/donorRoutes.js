@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { serverError } = require('../utils/serverError');
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isDonor } = require('../middleware/auth');
@@ -47,7 +48,7 @@ router.post('/signup', async (req, res) => {
         res.json({ success: true, message: 'Donor registered successfully', donorId });
     } catch (err) {
         console.error('Signup error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -57,7 +58,7 @@ router.post('/login', loginLimiter(), (req, res, next) => {
     passport.authenticate('donor-local', (err, user, info) => {
         if (err) {
             console.log('❌ Auth error:', err);
-            return res.status(500).json({ success: false, message: err.message });
+            return serverError(res, err);
         }
         
         if (!user) {
@@ -68,7 +69,7 @@ router.post('/login', loginLimiter(), (req, res, next) => {
         req.logIn(user, (err) => {
             if (err) {
                 console.log('❌ Login error:', err);
-                return res.status(500).json({ success: false, message: err.message });
+                return serverError(res, err);
             }
             
             console.log('✅ Donor login successful:', user.email);
@@ -95,7 +96,7 @@ router.get('/dashboard', isDonor, async (req, res) => {
         });
     } catch (err) {
         console.error('Dashboard error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -131,7 +132,7 @@ router.put('/profile/:id', isDonor, loginLimiter((req) => req.user.email), async
         res.json({ success: true, message: 'Profile updated successfully' });
     } catch (err) {
         console.error('Update error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -145,7 +146,7 @@ router.post('/banks/search', isDonor, async (req, res) => {
         res.json({ success: true, data: banks });
     } catch (err) {
         console.error('Search error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -170,7 +171,7 @@ router.post('/donation-request', isDonor, async (req, res) => {
         res.json({ success: true, message: 'Donation request sent successfully' });
     } catch (err) {
         console.error('Donation request error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -183,7 +184,7 @@ router.delete('/donation-request/:donor_id', isDonor, async (req, res) => {
         res.json({ success: true, message: 'Donation request cancelled' });
     } catch (err) {
         console.error('Drop request error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -194,7 +195,7 @@ router.get('/donation-history', isDonor, async (req, res) => {
         res.json({ success: true, data: history });
     } catch (err) {
         console.error('History error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -205,14 +206,14 @@ router.get('/banks', isDonor, async (req, res) => {
         res.json({ success: true, data: banks });
     } catch (err) {
         console.error('Get banks error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
 // ============ DONOR LOGOUT API ============
 router.post('/logout', (req, res) => {
     req.logout((err) => {
-        if (err) return res.status(500).json({ success: false, message: err.message });
+        if (err) return serverError(res, err);
         res.json({ success: true, message: 'Logged out successfully' });
     });
 });

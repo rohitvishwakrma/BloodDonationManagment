@@ -1,0 +1,118 @@
+// Shared setup for the API tests (npm test).
+//
+// The tests run the real app against the database in .env and create their own
+// banks, donors and admins, all named e2e-<n>-<tag>@example.invalid, deleting
+// them afterwards. They must never run against a live database.
+require('dotenv').config();
+
+const host = process.env.DB_HOST || process.env.MYSQLHOST || '';
+if (process.env.ALLOW_TEST_DB !== '1' &&
+    (process.env.NODE_ENV === 'production' || /railway|rlwy\.net/i.test(host))) {
+    throw new Error(
+        `Refusing to run tests against ${host || 'this database'}: they write test data. ` +
+        'Use a local database, or set ALLOW_TEST_DB=1 if you are sure.');
+}
+
+// Route logging is noise here; set TEST_VERBOSE=1 to see it
+if (process.env.TEST_VERBOSE !== '1') {
+    console.log = () => {};
+    console.error = () => {};
+}
+
+const { after } = require('node:test');
+const app = require('../app');
+const db = require('../config/db');
+const { runMigrations } = require('../utils/migrate');
+const { addAdmin } = require('../models/adminModel');
+
+const tag = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+const mail = (name) => `e2e-${name}-${tag}@example.invalid`;
+
+let server;
+let base;
+
+// Starts the app on a free port (once per test file)
+const start = async () => {
+    if (server) return base;
+    await runMigrations();
+    server = await new Promise((resolve) => {
+        const s = app.listen(0, () => resolve(s));
+    });
+    base = `http://127.0.0.1:${server.address().port}`;
+    return base;
+};
+
+// A browser-like client that keeps its own login cookie
+const client = () => {
+    let cookie = '';
+    return async (method, url, body) => {
+        const res = await fetch(base + url, {
+            method,
+            redirect: 'manual',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', Cookie: cookie },
+            body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        const setCookie = res.headers.get('set-cookie');
+        if (setCookie) cookie = setCookie.split(';')[0];
+        let data = null;
+        try { data = await res.json(); } catch { /* not JSON */ }
+        return { status: res.status, data };
+    };
+};
+
+// Registers a bank with its own password and accepts it (unless accepted: false)
+const createBank = async (name, { password = 'Bank1234', accepted = true, phone = '9876543210' } = {}) => {
+    const res = await client()('POST', '/bank/register', {
+        Blood_Bank_Name: `E2E Bank ${name}`, Email: mail(name), Contact_No: phone,
+        password, re_password: password
+    });
+    if (res.status !== 200) throw new Error(`createBank ${name}: ${res.status} ${JSON.stringify(res.data)}`);
+    if (accepted) await db.query("UPDATE bank SET Action = 'accepted' WHERE bank_id = ?", [res.data.bankId]);
+    return { id: res.data.bankId, email: mail(name), password };
+};
+
+const createDonor = async (name, { password = 'Donor1234' } = {}) => {
+    const res = await client()('POST', '/donor/signup', {
+        name: `E2E ${name}`, age: 30, gender: 'M', bloodgroup: 'O+', email: mail(name),
+        phone: '9999999999', address: 'Test address', password, re_password: password
+    });
+    if (res.status !== 200) throw new Error(`createDonor ${name}: ${res.status} ${JSON.stringify(res.data)}`);
+    return { id: res.data.donorId, email: mail(name), password };
+};
+
+const createAdmin = async (name, { password = 'Admin1234' } = {}) => {
+    const result = await addAdmin({ username: `e2e-${name}-${tag}`, email: mail(name), password, re_password: password });
+    if (result.error) throw new Error(`createAdmin ${name}: ${result.error}`);
+    return { username: result.username, email: result.email, password };
+};
+
+// Logs a fresh client in and returns it
+const loginAs = async (kind, account) => {
+    const c = client();
+    const res = await c('POST', `/${kind}/login`, { username: account.username || account.email, password: account.password });
+    if (res.status !== 200) throw new Error(`login ${kind} ${account.email}: ${res.status} ${JSON.stringify(res.data)}`);
+    return c;
+};
+
+// Deletes everything this test file created, then stops the server
+after(async () => {
+    const like = `e2e-%-${tag}@example.invalid`;
+    const [donors] = await db.query('SELECT id FROM donor WHERE email LIKE ?', [like]);
+    const donorIds = donors.map((d) => d.id);
+    if (donorIds.length) {
+        await db.query('DELETE FROM donation_history WHERE donor_id IN (?)', [donorIds]);
+        await db.query('DELETE FROM donation WHERE donor_id IN (?)', [donorIds]);
+        await db.query('DELETE FROM donor WHERE id IN (?)', [donorIds]);
+    }
+    await db.query('DELETE FROM bank WHERE Email LIKE ?', [like]);
+    await db.query('DELETE FROM bank_admin WHERE username LIKE ?', [like]);
+    await db.query('DELETE FROM admin WHERE email LIKE ?', [like]);
+    if (server) {
+        server.closeAllConnections(); // fetch keeps connections open otherwise
+        await new Promise((resolve) => server.close(resolve));
+    }
+    await app.locals.sessionStore.close(); // stops its cleanup timer; leaves the pool to us
+    await db.pool.end();
+});
+
+module.exports = { db, tag, mail, start, client, createBank, createDonor, createAdmin, loginAs };

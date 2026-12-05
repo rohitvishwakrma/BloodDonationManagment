@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { serverError } = require('../utils/serverError');
 const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const { isBankAdmin, isBankAdminAllowingPasswordChange } = require('../middleware/auth');
@@ -42,7 +43,7 @@ router.post('/login', loginLimiter(), async (req, res) => {
         req.login(admin, (err) => {
             if (err) {
                 console.error('❌ Login error:', err);
-                return res.status(500).json({ success: false, message: err.message });
+                return serverError(res, err);
             }
             
             const { password: _, ...userData } = admin;
@@ -52,7 +53,7 @@ router.post('/login', loginLimiter(), async (req, res) => {
         });
     } catch (err) {
         console.error('❌ Bank login error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -82,7 +83,7 @@ router.get('/dashboard', isBankAdmin, async (req, res) => {
         });
     } catch (err) {
         console.error('❌ Dashboard error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -125,7 +126,7 @@ router.post('/register', async (req, res) => {
         if (err.code === 'ER_DUP_ENTRY') {
             return res.status(409).json({ success: false, message: 'A blood bank with this email is already registered' });
         }
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     } finally {
         if (conn) conn.release();
     }
@@ -152,7 +153,7 @@ router.post('/donation/approve/:donation_id', isBankAdmin, async (req, res) => {
         res.json({ success: true, message: 'Donation approved successfully' });
     } catch (err) {
         console.error('❌ Approve error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -189,7 +190,7 @@ router.post('/donation/complete/:donation_id/:bank_id/:donor_id', isBankAdmin, a
         res.json({ success: true, message: 'Donation completed successfully' });
     } catch (err) {
         console.error('❌ Complete error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -261,7 +262,7 @@ router.put('/profile/:bank_id', isBankAdmin, loginLimiter((req) => req.user.user
         });
     } catch (err) {
         console.error('❌ Profile update error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -271,7 +272,7 @@ router.get('/inventory', isBankAdmin, async (req, res) => {
         const inventory = await getBloodStockSummary(req.user.bank_id);
         res.json({ success: true, data: inventory });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -281,7 +282,7 @@ router.get('/donations', isBankAdmin, async (req, res) => {
         const donations = await getDonationsByBank(req.user.bank_id);
         res.json({ success: true, data: donations });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
@@ -320,13 +321,13 @@ router.post('/change-password', isBankAdminAllowingPasswordChange, loginLimiter(
         });
     } catch (err) {
         console.error('❌ Change password error:', err);
-        res.status(500).json({ success: false, message: err.message });
+        serverError(res, err);
     }
 });
 
 router.post('/logout', (req, res) => {
     req.logout((err) => {
-        if (err) return res.status(500).json({ success: false, message: err.message });
+        if (err) return serverError(res, err);
         res.json({ success: true, message: 'Logged out successfully' });
     });
 });
