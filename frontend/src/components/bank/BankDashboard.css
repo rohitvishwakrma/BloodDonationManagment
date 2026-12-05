@@ -444,3 +444,34 @@
     color: #bdc3c7;
     margin-bottom: 15px;
 }
+/* ---------- Blood stock ---------- */
+.bank-stock-alert {
+    display: flex; gap: 12px; align-items: flex-start; cursor: pointer;
+    background: #fff4e5; color: #8a4b00; border-left: 4px solid #e67e22;
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 20px;
+}
+.bank-stock-alert i { font-size: 22px; }
+.bank-stock-alert p { margin: 0 0 4px; font-weight: 600; }
+.bank-stock-alert small { text-decoration: underline; }
+.bank-stock-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
+.bank-stock-group {
+    display: flex; flex-direction: column; align-items: center; padding: 14px 8px;
+    border-radius: 12px; background: #f1f8f4; border: 2px solid #cfe9da;
+}
+.bank-stock-group.low { background: #fdecee; border-color: #f2b8bd; }
+.bank-stock-name { font-weight: 800; color: #BF222B; font-size: 18px; }
+.bank-stock-count { font-size: 26px; font-weight: 700; color: #333; }
+.bank-stock-label { font-size: 12px; color: #666; }
+.bank-stock-group.low .bank-stock-label { color: #BF222B; font-weight: 700; }
+.bank-stock-level { margin-top: 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.bank-stock-level input { width: 70px; margin: 0 8px; padding: 6px 8px; border: 1px solid #ccc; border-radius: 6px; }
+.bank-stock-level button { background: #BF222B; color: #fff; border: none; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+.bank-stock-hint { color: #666; font-size: 14px; margin: 0 0 14px; }
+.bank-stock-days { font-size: 12px; color: #666; }
+.bank-stock-expiring .bank-stock-days { color: #c0392b; font-weight: 700; }
+.bank-stock-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.bank-discard-btn {
+    background: #fff; color: #c0392b; border: 2px solid #c0392b; padding: 6px 14px;
+    border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.bank-stock .bank-table-container { margin-bottom: 20px; }

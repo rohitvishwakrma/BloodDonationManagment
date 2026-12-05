@@ -50,6 +50,11 @@ export const approveDonation = (donationId, data) => API.post(`/api/bank/donatio
 export const completeDonation = (donationId, bankId, donorId, screening) => API.post(`/api/bank/donation/complete/${donationId}/${bankId}/${donorId}`, { screening })
 export const deferDonation = (donationId, data) => API.post(`/api/bank/donation/defer/${donationId}`, data)
 export const getBankInventory = () => API.get('/api/bank/inventory')
+export const getBankStock = () => API.get('/api/bank/stock')
+// action: 'issue' (given to a patient) or 'discard'
+export const markStockUnit = (unitId, action) => API.post(`/api/bank/units/${unitId}/${action}`)
+export const removeUntrackedUnit = (group) => API.post(`/api/bank/stock/${encodeURIComponent(group)}/untracked`)
+export const updateStockSettings = (data) => API.put('/api/bank/stock-settings', data)
 export const getBankDonations = () => API.get('/api/bank/donations')
 
 // ============ ADMIN APIS ============

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
-import { getBankDashboard, updateBank, approveDonation, completeDonation, deferDonation } from '../../services/api'
+import { getBankDashboard, getBankStock, updateBank, approveDonation, completeDonation, deferDonation } from '../../services/api'
 import Dialog from '../common/Dialog'
+import BankStock from './BankStock'
 import './BankDashboard.css'
 
 // Readings taken before a donation: [key, label, allowed range, step]
@@ -32,10 +33,12 @@ const BankDashboard = () => {
   const [deferReason, setDeferReason] = useState('')
   const [screenError, setScreenError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [stock, setStock] = useState(null)
 
   const fetchDashboard = async () => {
     try {
-      const res = await getBankDashboard()
+      const [res, stockRes] = await Promise.all([getBankDashboard(), getBankStock()])
+      setStock(stockRes.data)
       const dashboardData = res.data.data || res.data
       
       setBankData(dashboardData.bankdata || {})
@@ -166,6 +169,20 @@ const BankDashboard = () => {
               <h2><i className="ri-bank-line" style={{ color: '#BF222B' }}></i> {bankData.Blood_Bank_Name}</h2>
               <p><i className="ri-map-pin-line" style={{ color: '#BF222B' }}></i> {bankData.Address}</p>
             </div>
+            {stock && (stock.groups.some((g) => g.low) || stock.expiringSoon > 0) && (
+              <div className="bank-stock-alert" onClick={() => setActiveSection('blood-inventory')}>
+                <i className="ri-alarm-warning-line"></i>
+                <div>
+                  {stock.groups.some((g) => g.low) && (
+                    <p>Low stock: {stock.groups.filter((g) => g.low).map((g) => `${g.group} (${g.quantity})`).join(', ')}</p>
+                  )}
+                  {stock.expiringSoon > 0 && (
+                    <p>{stock.expiringSoon} unit{stock.expiringSoon === 1 ? '' : 's'} expire within 7 days. Use them first.</p>
+                  )}
+                  <small>Open Blood Inventory</small>
+                </div>
+              </div>
+            )}
             <div className="bank-stats">
               <div className="bank-stat-card">
                 <h3><i className="ri-droplet-line" style={{ color: '#BF222B' }}></i> Total Blood Units</h3>
@@ -183,34 +200,8 @@ const BankDashboard = () => {
           </div>
         )}
 
-        {/* Blood Inventory Section */}
-        {activeSection === 'blood-inventory' && (
-          <div className="bank-table-container">
-            <h3><i className="ri-bar-chart-line" style={{ color: '#BF222B' }}></i> Blood Inventory Stock</h3>
-            {inventory && Object.keys(inventory).length > 0 ? (
-              <table className="bank-table">
-                <thead>
-                  <tr>
-                    <th>Blood Type</th>
-                    <th>Available Units</th>
-                    <th>Last Updated</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Object.entries(inventory).map(([key, value]) => (
-                    <tr key={key}>
-                      <td><strong>{key}</strong></td>
-                      <td>{value} units</td>
-                      <td>{new Date().toLocaleDateString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="bank-empty-state"><i className="ri-inbox-line"></i> No inventory data available</p>
-            )}
-          </div>
-        )}
+        {/* Blood Stock Section */}
+        {activeSection === 'blood-inventory' && <BankStock stock={stock} onChange={fetchDashboard} />}
 
         {/* Upcoming Donation Section */}
         {activeSection === 'upcoming-donation' && (
