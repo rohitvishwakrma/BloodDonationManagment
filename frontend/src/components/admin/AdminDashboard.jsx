@@ -14,9 +14,11 @@ const AdminDashboard = () => {
   const navigate = useNavigate()
 
   // End the session on the server, not just leave the page
+  // Leave the dashboard first: once logout clears the user, the dashboard's
+  // login guard would otherwise send the admin to the home page instead.
   const handleLogout = async () => {
+    navigate('/admin/login', { replace: true })
     await logout()
-    navigate('/admin/login')
   }
   const [activeTab, setActiveTab] = useState('banks')
   const [banks, setBanks] = useState([])

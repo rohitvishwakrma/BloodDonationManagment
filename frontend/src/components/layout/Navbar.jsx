@@ -20,6 +20,9 @@ const Navbar = () => {
     setOpenDropdown(openDropdown === dropdown ? null : dropdown)
   }
 
+  // Picking a link in a dropdown closes it, so it is not left open on the new page
+  const closeDropdown = () => setOpenDropdown(null)
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -43,7 +46,7 @@ const Navbar = () => {
           <button className="dropdown-btn" onClick={() => toggleDropdown('dashboard')}>
             Dashboard <i className="ri-arrow-down-s-line"></i>
           </button>
-          <div className={`dropdown-content ${openDropdown === 'dashboard' ? 'show' : ''}`}>
+          <div className={`dropdown-content ${openDropdown === 'dashboard' ? 'show' : ''}`} onClick={closeDropdown}>
             <Link to="/"><i className="ri-home-line"></i> Home</Link>
             <Link to="/about"><i className="ri-information-line"></i> About</Link>
             <Link to="/faqs"><i className="ri-question-answer-line"></i> FAQs</Link>
@@ -58,7 +61,7 @@ const Navbar = () => {
           <button className="dropdown-btn" onClick={() => toggleDropdown('donate')}>
             Donate Blood <i className="ri-arrow-down-s-line"></i>
           </button>
-          <div className={`dropdown-content ${openDropdown === 'donate' ? 'show' : ''}`}>
+          <div className={`dropdown-content ${openDropdown === 'donate' ? 'show' : ''}`} onClick={closeDropdown}>
             <Link to="/camp/search"><i className="ri-tent-line"></i> Search Donation Camp</Link>
             <Link to="/donor/login"><i className="ri-user-line"></i> Donor Login</Link>
           </div>
@@ -68,7 +71,7 @@ const Navbar = () => {
           <button className="dropdown-btn" onClick={() => toggleDropdown('bank')}>
             Blood Bank <i className="ri-arrow-down-s-line"></i>
           </button>
-          <div className={`dropdown-content ${openDropdown === 'bank' ? 'show' : ''}`}>
+          <div className={`dropdown-content ${openDropdown === 'bank' ? 'show' : ''}`} onClick={closeDropdown}>
             <Link to="/bank/login"><i className="ri-login-box-line"></i> Bank Login</Link>
             <Link to="/bank/registration"><i className="ri-add-line"></i> Register Bank</Link>
           </div>
@@ -78,7 +81,7 @@ const Navbar = () => {
           <button className="dropdown-btn" onClick={() => toggleDropdown('camp')}>
             Blood Camp <i className="ri-arrow-down-s-line"></i>
           </button>
-          <div className={`dropdown-content ${openDropdown === 'camp' ? 'show' : ''}`}>
+          <div className={`dropdown-content ${openDropdown === 'camp' ? 'show' : ''}`} onClick={closeDropdown}>
             <Link to="/camp/registration"><i className="ri-flag-line"></i> Register Camp</Link>
           </div>
         </div>

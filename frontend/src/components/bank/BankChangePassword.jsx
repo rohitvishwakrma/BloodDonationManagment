@@ -40,9 +40,11 @@ const BankChangePassword = () => {
     }
   }
 
+  // Leave this page first: once logout clears the user, the page's login
+  // guard would otherwise send the bank to the home page instead.
   const handleLogout = async () => {
+    navigate('/bank/login', { replace: true })
     await logout()
-    navigate('/bank/login')
   }
 
   return (
