@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { bankRegister } from '../../services/api'
 import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
@@ -8,6 +8,9 @@ const BankRegistration = () => {
   const navigate = useNavigate()
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
+  const step1Ref = useRef(null)
+  const passwordRef = useRef(null)
   const [formData, setFormData] = useState({
     Blood_Bank_Name: '', Hospital_Name: '', Category: '', Person_Name: '', Email: '', Contact_No: '',
     password: '', re_password: '',
@@ -25,22 +28,38 @@ const BankRegistration = () => {
       }))
     } else {
       setFormData({ ...formData, [name]: value })
+      if (name === 'password' || name === 're_password') setPasswordError('')
     }
   }
+
+  // Focus the password field when its error is shown (after step 1 renders)
+  useEffect(() => {
+    if (step === 1 && passwordError) passwordRef.current?.focus()
+  }, [step, passwordError])
 
   // Step 1 holds the password; check it before moving on, since the step 1
   // fields are not on screen (so the browser cannot flag them) at submit time
   const checkPassword = () => {
     const error = validatePassword(formData.password, formData.re_password)
+    setPasswordError(error)
     if (error) {
       setStep(1)
-      alert(error)
       return false
     }
     return true
   }
 
+  // Let the browser flag the first empty or invalid step 1 field, then
+  // check the password rule and that both passwords match
   const goToStep2 = () => {
+    if (step === 1 && step1Ref.current) {
+      const fields = step1Ref.current.querySelectorAll('input, select')
+      const firstInvalid = Array.from(fields).find(el => !el.checkValidity())
+      if (firstInvalid) {
+        firstInvalid.reportValidity()
+        return
+      }
+    }
     if (checkPassword()) setStep(2)
   }
 
@@ -107,18 +126,18 @@ const BankRegistration = () => {
 
       <form onSubmit={handleSubmit} className="bank-reg-form">
         {step === 1 && (
-          <div>
+          <div ref={step1Ref}>
             <fieldset className="bank-reg-fieldset">
               <legend><i className="ri-bank-fill"></i> Blood Bank Details</legend>
               <div className="bank-reg-form-group">
                 <label>Blood Bank Name <span className="bank-reg-required">*</span>
-                  <input type="text" name="Blood_Bank_Name" onChange={handleChange} required />
+                  <input type="text" name="Blood_Bank_Name" value={formData.Blood_Bank_Name} onChange={handleChange} required />
                 </label>
                 <label>Parent Hospital Name
-                  <input type="text" name="Hospital_Name" onChange={handleChange} />
+                  <input type="text" name="Hospital_Name" value={formData.Hospital_Name} onChange={handleChange} />
                 </label>
                 <label>Category <span className="bank-reg-required">*</span>
-                  <select name="Category" onChange={handleChange} required>
+                  <select name="Category" value={formData.Category} onChange={handleChange} required>
                     <option value="">Select</option>
                     <option value="Govt">Govt</option>
                     <option value="Private">Private</option>
@@ -126,17 +145,25 @@ const BankRegistration = () => {
                   </select>
                 </label>
                 <label>Contact Person Name <span className="bank-reg-required">*</span>
-                  <input type="text" name="Person_Name" onChange={handleChange} required />
+                  <input type="text" name="Person_Name" value={formData.Person_Name} onChange={handleChange} required />
                 </label>
                 <label>Email Id <span className="bank-reg-required">*</span>
-                  <input type="email" name="Email" onChange={handleChange} required />
+                  <input type="email" name="Email" value={formData.Email} onChange={handleChange} required />
                 </label>
                 <label>Password <span className="bank-reg-required">*</span>
                   <input
+                    ref={passwordRef}
                     type="password" name="password" value={formData.password}
                     onChange={handleChange} minLength={8} pattern="[A-Za-z0-9]{8,}"
                     title={PASSWORD_HINT} autoComplete="new-password" required
+                    aria-invalid={!!passwordError}
+                    aria-describedby={passwordError ? 'bank-password-error' : undefined}
                   />
+                  {passwordError && (
+                    <small id="bank-password-error" role="alert" style={{ color: '#c62828', fontWeight: 600 }}>
+                      {passwordError}
+                    </small>
+                  )}
                   <small style={{ color: '#666', fontWeight: 'normal' }}>{PASSWORD_HINT}. You will log in with your email and this password.</small>
                 </label>
                 <label>Confirm Password <span className="bank-reg-required">*</span>
@@ -146,22 +173,22 @@ const BankRegistration = () => {
                   />
                 </label>
                 <label>Contact No. <span className="bank-reg-required">*</span>
-                  <input type="text" name="Contact_No" maxLength="10" onChange={handleChange} required />
+                  <input type="text" name="Contact_No" value={formData.Contact_No} maxLength="10" onChange={handleChange} required />
                 </label>
                 <label>Licence No <span className="bank-reg-required">*</span>
-                  <input type="text" name="Licence_No" onChange={handleChange} required />
+                  <input type="text" name="Licence_No" value={formData.Licence_No} onChange={handleChange} required />
                 </label>
                 <label>License Issue Date <span className="bank-reg-required">*</span>
-                  <input type="date" name="License_Issue" onChange={handleChange} required />
+                  <input type="date" name="License_Issue" value={formData.License_Issue} onChange={handleChange} required />
                 </label>
                 <label>License Expiry Date <span className="bank-reg-required">*</span>
-                  <input type="date" name="License_Expiry" onChange={handleChange} required />
+                  <input type="date" name="License_Expiry" value={formData.License_Expiry} onChange={handleChange} required />
                 </label>
                 <label>Website URL
-                  <input type="text" name="Website" onChange={handleChange} placeholder="https://" />
+                  <input type="text" name="Website" value={formData.Website} onChange={handleChange} placeholder="https://" />
                 </label>
                 <label>No of Beds
-                  <input type="number" name="No_Beds" onChange={handleChange} placeholder="Total beds" />
+                  <input type="number" name="No_Beds" value={formData.No_Beds} onChange={handleChange} placeholder="Total beds" />
                 </label>
               </div>
             </fieldset>
@@ -170,13 +197,13 @@ const BankRegistration = () => {
               <legend><i className="ri-map-pin-line"></i> Blood Bank Address</legend>
               <div className="bank-reg-form-group">
                 <label>State <span className="bank-reg-required">*</span>
-                  <select name="state" onChange={handleChange} required>
+                  <select name="state" value={formData.state} onChange={handleChange} required>
                     <option value="">Select State</option>
                     <option value="Madhya Pradesh">Madhya Pradesh</option>
                   </select>
                 </label>
                 <label>District <span className="bank-reg-required">*</span>
-                  <select name="district" onChange={handleChange} required>
+                  <select name="district" value={formData.district} onChange={handleChange} required>
                     <option value="">Select District</option>
                     <option value="Bhopal">Bhopal</option>
                     <option value="Indore">Indore</option>
@@ -185,10 +212,10 @@ const BankRegistration = () => {
                   </select>
                 </label>
                 <label>Address <span className="bank-reg-required">*</span>
-                  <input type="text" name="Address" onChange={handleChange} required />
+                  <input type="text" name="Address" value={formData.Address} onChange={handleChange} required />
                 </label>
                 <label>Pincode <span className="bank-reg-required">*</span>
-                  <input type="text" name="Pincode" maxLength="6" onChange={handleChange} required />
+                  <input type="text" name="Pincode" value={formData.Pincode} maxLength="6" onChange={handleChange} required />
                 </label>
               </div>
             </fieldset>
