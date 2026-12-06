@@ -1,0 +1,14 @@
+{
+  "name": "blood-management-e2e",
+  "version": "1.0.0",
+  "description": "Browser tests for every page (Playwright)",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report playwright-report"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  },
+  "private": true
+}
