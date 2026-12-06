@@ -23,6 +23,21 @@ test('a bank cannot register twice with the same email', async () => {
     assert.equal(res.status, 409);
 });
 
+test('check-email tells the form whether an email is already registered', async () => {
+    const bank = await createBank('check');
+    const anon = client();
+    let res = await anon('POST', '/api/bank/check-email', { email: bank.email });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.registered, true);
+
+    res = await anon('POST', '/api/bank/check-email', { email: 'nobody-yet@example.invalid' });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.registered, false);
+
+    res = await anon('POST', '/api/bank/check-email', { email: '  ' });
+    assert.equal(res.status, 400);
+});
+
 test('login waits for admin approval and refuses rejected banks', async () => {
     const pending = await createBank('pending', { accepted: false });
     let res = await client()('POST', '/api/bank/login', { username: pending.email, password: pending.password });

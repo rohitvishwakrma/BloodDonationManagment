@@ -44,6 +44,7 @@ export const getAllBanks = () => API.get('/api/donor/banks')
 // ============ BANK APIS ============
 export const bankLogin = (data) => API.post('/api/bank/login', data)
 export const bankRegister = (data) => API.post('/api/bank/register', data)
+export const checkBankEmail = (email) => API.post('/api/bank/check-email', { email })
 export const getBankDashboard = () => API.get('/api/bank/dashboard')
 export const updateBank = (bankId, data) => API.put(`/api/bank/profile/${bankId}`, data)
 export const changeBankPassword = (data) => API.post('/api/bank/change-password', data)

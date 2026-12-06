@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { bankRegister } from '../../services/api'
+import { useNavigate, Link } from 'react-router-dom'
+import { bankRegister, checkBankEmail } from '../../services/api'
 import { validatePassword, PASSWORD_HINT } from '../../utils/passwordRule'
 import './BankRegistration.css'
 
@@ -11,6 +11,9 @@ const BankRegistration = () => {
   const [passwordError, setPasswordError] = useState('')
   const step1Ref = useRef(null)
   const passwordRef = useRef(null)
+  const emailRef = useRef(null)
+  const [emailRegistered, setEmailRegistered] = useState(false)
+  const [checkingEmail, setCheckingEmail] = useState(false)
   const [formData, setFormData] = useState({
     Blood_Bank_Name: '', Hospital_Name: '', Category: '', Person_Name: '', Email: '', Contact_No: '',
     password: '', re_password: '',
@@ -29,13 +32,16 @@ const BankRegistration = () => {
     } else {
       setFormData({ ...formData, [name]: value })
       if (name === 'password' || name === 're_password') setPasswordError('')
+      if (name === 'Email') setEmailRegistered(false)
     }
   }
 
-  // Focus the password field when its error is shown (after step 1 renders)
+  // Focus the field whose error is shown (after step 1 renders)
   useEffect(() => {
-    if (step === 1 && passwordError) passwordRef.current?.focus()
-  }, [step, passwordError])
+    if (step !== 1) return
+    if (passwordError) passwordRef.current?.focus()
+    else if (emailRegistered) emailRef.current?.focus()
+  }, [step, passwordError, emailRegistered])
 
   // Step 1 holds the password; check it before moving on, since the step 1
   // fields are not on screen (so the browser cannot flag them) at submit time
@@ -49,9 +55,32 @@ const BankRegistration = () => {
     return true
   }
 
+  // Ask the server whether this email already has a bank account. If the
+  // check itself fails (network), let the user go on: submit checks again.
+  const checkEmail = async () => {
+    setCheckingEmail(true)
+    try {
+      const { data } = await checkBankEmail(formData.Email.trim())
+      if (data.registered) {
+        setEmailRegistered(true)
+        setStep(1)
+        return false
+      }
+      setEmailRegistered(false)
+      return true
+    } catch (err) {
+      console.error('Email check failed:', err)
+      return true
+    } finally {
+      setCheckingEmail(false)
+    }
+  }
+
   // Let the browser flag the first empty or invalid step 1 field, then
-  // check the password rule and that both passwords match
-  const goToStep2 = () => {
+  // check the password rule and that both passwords match, and finally
+  // that this email is not registered yet
+  const goToStep2 = async () => {
+    if (checkingEmail) return
     if (step === 1 && step1Ref.current) {
       const fields = step1Ref.current.querySelectorAll('input, select')
       const firstInvalid = Array.from(fields).find(el => !el.checkValidity())
@@ -60,7 +89,8 @@ const BankRegistration = () => {
         return
       }
     }
-    if (checkPassword()) setStep(2)
+    if (!checkPassword()) return
+    if (await checkEmail()) setStep(2)
   }
 
   const handleSubmit = async (e) => {
@@ -90,6 +120,12 @@ const BankRegistration = () => {
       navigate('/')
     } catch (err) {
       console.error('Registration error:', err)
+      // Email taken after the step 1 check: show it on the Email field
+      if (err.response?.status === 409) {
+        setEmailRegistered(true)
+        setStep(1)
+        return
+      }
       alert(err.response?.data?.message || 'Registration failed. Please try again.')
     } finally {
       setLoading(false)
@@ -148,7 +184,18 @@ const BankRegistration = () => {
                   <input type="text" name="Person_Name" value={formData.Person_Name} onChange={handleChange} required />
                 </label>
                 <label>Email Id <span className="bank-reg-required">*</span>
-                  <input type="email" name="Email" value={formData.Email} onChange={handleChange} required />
+                  <input
+                    ref={emailRef}
+                    type="email" name="Email" value={formData.Email} onChange={handleChange} required
+                    aria-invalid={emailRegistered}
+                    aria-describedby={emailRegistered ? 'bank-email-error' : undefined}
+                  />
+                  {emailRegistered && (
+                    <small id="bank-email-error" role="alert" style={{ color: '#c62828', fontWeight: 600 }}>
+                      A blood bank with this email is already registered.{' '}
+                      <Link to="/bank/login">Log in instead</Link>
+                    </small>
+                  )}
                 </label>
                 <label>Password <span className="bank-reg-required">*</span>
                   <input
@@ -220,8 +267,10 @@ const BankRegistration = () => {
               </div>
             </fieldset>
 
-            <button type="button" onClick={goToStep2} className="bank-reg-next-btn">
-              Next <i className="ri-arrow-right-line"></i> Continue to Donation Info
+            <button type="button" onClick={goToStep2} className="bank-reg-next-btn" disabled={checkingEmail}>
+              {checkingEmail
+                ? 'Checking…'
+                : <>Next <i className="ri-arrow-right-line"></i> Continue to Donation Info</>}
             </button>
           </div>
         )}

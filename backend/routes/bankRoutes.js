@@ -91,6 +91,22 @@ router.get('/dashboard', isBankAdmin, async (req, res) => {
     }
 });
 
+// ============ CHECK IF A BANK EMAIL IS ALREADY REGISTERED ============
+// Lets the registration form stop at step 1 instead of failing at submit.
+// /register already answers 409 for a used email, so this reveals nothing new.
+router.post('/check-email', async (req, res) => {
+    const email = String(req.body?.email || '').trim();
+    if (!email) {
+        return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+    try {
+        const [existing] = await db.query('SELECT id FROM bank_admin WHERE username = ?', [email]);
+        res.json({ success: true, registered: existing.length > 0 });
+    } catch (err) {
+        serverError(res, err);
+    }
+});
+
 // ============ BANK REGISTRATION API ============
 router.post('/register', async (req, res) => {
     const { password, re_password, ...bankData } = req.body;
