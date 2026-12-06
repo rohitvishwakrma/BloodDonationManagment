@@ -34,6 +34,12 @@ app.set('trust proxy', 1);
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
     .split(',').map(s => s.trim());
 app.use(cors({ origin: allowedOrigins, credentials: true }));
+
+// Health check, before the session store so it answers even if the database is down
+app.get('/api/health', (req, res) => {
+    res.json({ message: 'Blood Bank API is running', status: 'success' });
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(bodyParser.json());
@@ -100,11 +106,6 @@ app.use('/api/bank', bankRoutes);
 app.use('/api/camp', campRoutes);
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/requests', requestRoutes);
-
-// Health check
-app.get('/api/health', (req, res) => {
-    res.json({ message: 'Blood Bank API is running', status: 'success' });
-});
 
 // Public totals for the About page (counts only, no personal data)
 const { getPublicStats } = require('./models/statsModel');

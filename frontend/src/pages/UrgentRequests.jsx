@@ -30,6 +30,7 @@ const UrgentRequests = () => {
   const [requests, setRequests] = useState([])
   const [withContact, setWithContact] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [states, setStates] = useState([])
@@ -49,6 +50,7 @@ const UrgentRequests = () => {
         setStates(stateList.data.data || [])
       } catch (err) {
         console.error('Could not load requests:', err)
+        if (!cancelled) setLoadError(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -178,6 +180,10 @@ const UrgentRequests = () => {
 
       {loading ? (
         <p className="urgent-empty">Loading requests...</p>
+      ) : loadError ? (
+        <p className="urgent-empty">
+          Could not load requests. Please refresh the page in a minute.
+        </p>
       ) : requests.length === 0 ? (
         <p className="urgent-empty">
           <i className="ri-heart-line"></i> No urgent requests right now.

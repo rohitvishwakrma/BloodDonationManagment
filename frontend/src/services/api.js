@@ -6,7 +6,9 @@ const API = axios.create({
     // (a trailing slash in VITE_API_URL is dropped so paths never become //api)
     baseURL: (import.meta.env.VITE_API_URL || '').replace(/\/+$/, ''),
     withCredentials: true,
-    headers: { 
+    // A sleeping free-tier server takes up to ~50s to wake; past this, give up
+    timeout: 70000,
+    headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
     }
