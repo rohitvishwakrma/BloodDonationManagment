@@ -4,9 +4,20 @@ The React website for the Blood Bank Management System. Donors sign up and book 
 blood banks manage their stock and donors, admins approve banks, camps and urgent requests,
 and anyone can check blood availability or ask for blood for a patient.
 
-- **Live site:** https://bloodbankmanagmentsystem.vercel.app
 - **Backend API:** see [`../backend/README.md`](../backend/README.md) (hosted on Render)
 - **Hosting:** Vercel
+
+### Live links
+
+| What | Address | Hosted on |
+|---|---|---|
+| Website (frontend) | https://bloodbankmanagmentsystem.vercel.app | Vercel |
+| API (backend) | https://blood-management-api.onrender.com | Render |
+| API health check | https://blood-management-api.onrender.com/api/health | Render |
+| Source code | https://github.com/rohitvishwakrma/BloodDonationManagment | GitHub |
+
+The API is on Render's free plan: after about 15 minutes without traffic it sleeps, and the
+first request takes up to a minute while it wakes.
 
 ---
 

@@ -4,9 +4,20 @@ The Express API behind the Blood Bank Management System. It stores donors, blood
 donation camps, blood stock and urgent blood requests in MySQL, handles logins for donors,
 blood banks and admins, and sends emails (password resets, urgent-request alerts, stock alerts).
 
-- **Live API:** https://blood-management-api.onrender.com (health check: `/api/health`)
 - **Frontend:** see [`../frontend/README.md`](../frontend/README.md)
 - **Hosting:** Render (free web service), defined in [`../render.yaml`](../render.yaml)
+
+### Live links
+
+| What | Address | Hosted on |
+|---|---|---|
+| Website (frontend) | https://bloodbankmanagmentsystem.vercel.app | Vercel |
+| API (backend) | https://blood-management-api.onrender.com | Render |
+| API health check | https://blood-management-api.onrender.com/api/health | Render |
+| Source code | https://github.com/rohitvishwakrma/BloodDonationManagment | GitHub |
+
+The API is on Render's free plan: after about 15 minutes without traffic it sleeps, and the
+first request takes up to a minute while it wakes.
 
 ---
 
